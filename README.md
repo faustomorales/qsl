@@ -175,12 +175,13 @@ params = dict(
                 "images": [
                     {
                         "name": image["name"],
+                        "shortcut": str(index + 1),
                         "target": image["filepath"],
                         "transform": cv2.getRotationMatrix2D(
                             center=(0, 0), angle=image["angle"], scale=1
                         ),
                     }
-                    for image in qsl.testing.files.ROTATED_TEST_IMAGES
+                    for index, image in enumerate(qsl.testing.files.ROTATED_TEST_IMAGES)
                 ]
             },
         }
@@ -210,6 +211,12 @@ params = dict(
 )
 qsl.MediaLabeler(**params)
 ```
+
+Each image in a stack can optionally specify a single-character `shortcut` to
+select that image while the widget is focused. The shortcut appears next to the
+image name. Choose distinct shortcuts that do not conflict with label shortcuts;
+label shortcuts may also be assigned automatically. Shortcuts are inactive while
+typing in a text field or drawing a region.
 
 ## API
 

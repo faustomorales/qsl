@@ -128,6 +128,7 @@
               ? target.images.map((image, imagei) => ({
                   name: imagei.toString(),
                   displayName: image.name,
+                  shortcut: image.shortcut,
                 }))
               : [],
             multiple: false,

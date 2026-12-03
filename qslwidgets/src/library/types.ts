@@ -179,6 +179,7 @@ export type ImageStackTarget = {
   images: {
     name: string;
     target: string;
+    shortcut?: string;
     metadata?: ArbitraryMetadata;
     alt?: string;
     transform: number[][];

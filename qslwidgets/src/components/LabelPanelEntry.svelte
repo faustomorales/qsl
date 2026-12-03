@@ -52,8 +52,11 @@
 	$: createOptionCallback = (value: string) => () => change(value);
 	$: keydown = (event: KeyboardEvent) => {
 		if (
+			!disabled &&
 			!event.ctrlKey &&
 			!event.shiftKey &&
+			!event.altKey &&
+			!event.metaKey &&
 			keyMap &&
 			keyMap.hasOwnProperty(event.key) &&
 			elementIsFocused(element, event.target)

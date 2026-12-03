@@ -99,7 +99,8 @@ dev = [
     "pytest",
     "pytest-cov",
     "jupyterlab",
-    "twine>=6.1.0",
+    "twine>=6.1.0; python_version < '3.10'",
+    "twine>=7.0.0; python_version >= '3.10'",
     "numpy>=1.24.4",
     "watchfiles>=0.24.0",
 ]

@@ -1,2 +1,2 @@
-version_info = (0, 2, 49)
+version_info = (0, 2, 50)
 __version__ = ".".join(map(str, version_info))

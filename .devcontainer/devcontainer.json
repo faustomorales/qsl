@@ -1,0 +1,32 @@
+{
+  "name": "qsl",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/mise:1": {}
+  },
+  "remoteEnv": {
+    "PATH": "/home/vscode/.local/share/mise/shims:/home/vscode/.venv/bin:${containerEnv:PATH}",
+    "UV_PYTHON_PREFERENCE": "only-managed",
+    "UV_PROJECT_ENVIRONMENT": "/home/vscode/.venv",
+    "VIRTUAL_ENV": "/home/vscode/.venv"
+  },
+  "mounts": [
+    // Single per-project home volume
+    "source=home-ai-qsl,target=/home/vscode,type=volume"
+  ],
+  "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache && mise trust .tool-versions && mise install && uv sync --frozen --all-groups --extra cpu",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "esbenp.prettier-vscode",
+        "github.vscode-github-actions",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "tamasfe.even-better-toml",
+        "svelte.svelte-vscode",
+        "yzhang.markdown-all-in-one"
+      ]
+    }
+  }
+}

@@ -225,6 +225,7 @@ typing in a text field or drawing a region.
 `qsl.MediaLabeler` accepts the following arguments:
 
 - `config` [required]: The configuration to use for labeling. It has the following properties.
+  - `layout` (optional) fixes the image and stacked-image labeling layout to `"horizontal"` or `"vertical"`. Omit it to switch automatically based on image orientation.
   - `image` [required]: The labeling configuration at the image-level for images, the frame-level for vidos, and the time-series level of time series targets. It is a list of objects, each of which have the following properties:
     - `name` [required]: The name for the label entry.
     - `displayName`: The displayed name for the label entry in the UI. Defaults to the same value as `name`.

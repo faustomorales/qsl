@@ -50,13 +50,13 @@
       };
     },
   }));
-  let layout: "horizontal" | "vertical" = "vertical";
-  $: if ($loadState.mediaState)
+  let layout: "horizontal" | "vertical";
+  $: {
+    const size = $loadState.mediaState?.states[0]?.size;
     layout =
-      $loadState.mediaState.states[0].size.width >
-      $loadState.mediaState.states[0].size.height
-        ? "vertical"
-        : "horizontal";
+      config.layout ??
+      (size && size.width <= size.height ? "horizontal" : "vertical");
+  }
 </script>
 
 <LabelerLayout {layout}>

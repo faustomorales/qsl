@@ -43,17 +43,17 @@
     targets: [target],
     load: async (event: { detail: StackContentState }) => event.detail,
   }));
-  let layout: "horizontal" | "vertical" = "vertical";
+  let layout: "horizontal" | "vertical";
   $: selected = target ? [0] : [];
   // If our enhancements or selected image change.
   let { enhancements } = getStores();
   $: $enhancements, selected, invalidateImage();
-  $: if ($loadState.mediaState)
+  $: {
+    const size = $loadState.mediaState?.states[0]?.size;
     layout =
-      $loadState.mediaState.states[0].size.width >
-      $loadState.mediaState.states[0].size.height
-        ? "vertical"
-        : "horizontal";
+      config.layout ??
+      (size && size.width <= size.height ? "horizontal" : "vertical");
+  }
 </script>
 
 <LabelerLayout {layout}>

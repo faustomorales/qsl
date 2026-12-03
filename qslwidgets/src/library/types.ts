@@ -96,6 +96,7 @@ export interface RegionLabelConfig extends LabelConfig {
 }
 
 export interface Config {
+  layout?: "horizontal" | "vertical";
   image?: LabelConfig[];
   regions?: RegionLabelConfig[];
 }

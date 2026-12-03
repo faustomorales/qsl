@@ -1,6 +1,6 @@
 {
 	"name": "qslwidgets",
-	"version": "0.2.44",
+	"version": "0.2.49",
 	"scripts": {
 		"build:browser": "rollup -c rollup.config.js src/browser.ts",
 		"build:eel": "rollup -c rollup.config.js src/eel.ts && cp src/eel.html dist/eel/index.html",

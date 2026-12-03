@@ -1,0 +1,9 @@
+[tools]
+python = "3.12.14"
+node = "24.20.0"
+npm = "11.19.1"
+uv = "0.10.12"
+gh = "2.101.0"
+codex = "0.160.0"
+make = "4.4.1"
+rust = { version = "1.93.0", profile = "minimal", targets = ["wasm32-unknown-unknown"] }

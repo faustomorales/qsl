@@ -14,7 +14,7 @@
     // Single per-project home volume
     "source=home-ai-qsl,target=/home/vscode,type=volume"
   ],
-  "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache && mise trust .tool-versions && mise install && uv sync --frozen --all-groups --extra cpu",
+  "postCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache && mise trust mise.toml && mise install && uv sync --frozen --all-groups --extra cpu",
   "customizations": {
     "vscode": {
       "extensions": [

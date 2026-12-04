@@ -48,6 +48,7 @@
       {#if $urls.length == 1}
         {#if $type === "image" && !Array.isArray($labels)}
           <ImageLabeler
+            itemIndex={$idx}
             transitioning={$viewState === "transitioning"}
             target={urlStrings[0]}
             viewHeight={$viewHeight}
@@ -67,6 +68,7 @@
           />
         {:else if $type === "image-stack" && !Array.isArray($labels)}
           <ImageStackLabeler
+            itemIndex={$idx}
             transitioning={$viewState === "transitioning"}
             target={urlObjects[0]}
             viewHeight={$viewHeight}
@@ -86,6 +88,7 @@
           />
         {:else if $type == "video" && Array.isArray($labels)}
           <VideoLabeler
+            itemIndex={$idx}
             transitioning={$viewState === "transitioning"}
             target={urlStrings[0]}
             viewHeight={$viewHeight}

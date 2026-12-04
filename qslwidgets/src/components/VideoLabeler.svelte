@@ -28,8 +28,11 @@
     maxCanvasSize: number = 512,
     transitioning: boolean = false,
     viewHeight: number = 384,
+    itemIndex: number | undefined = undefined,
     actions: WidgetActions = {};
   const dispatcher = createEventDispatcher();
+  let annotationsHidden = false;
+  $: target, itemIndex, (annotationsHidden = false);
   let main: HTMLVideoElement;
   let mini: HTMLVideoElement;
   let { label: frame } = labels4timestamp(labels, 0);
@@ -110,6 +113,7 @@
 <!-- svelte-ignore a11y-media-has-caption -->
 
 <MediaViewer
+  bind:annotationsHidden
   {viewHeight}
   size={$loadState.mediaState?.states[0].size}
   loadState={transitioning ? "loading" : $loadState.loadState}
@@ -160,6 +164,7 @@
 <Metadata {metadata} />
 <Metadata metadata={$draft.drawing.active?.region.metadata} />
 <ControlMenu
+  {annotationsHidden}
   bind:config
   bind:draft={$draft}
   on:change={draft.snapshot}

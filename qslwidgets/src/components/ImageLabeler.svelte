@@ -23,8 +23,11 @@
     maxCanvasSize: number = 512,
     transitioning: boolean = false,
     viewHeight: number = 384,
+    itemIndex: number | undefined = undefined,
     actions: WidgetActions = {};
   const dispatcher = createEventDispatcher();
+  let annotationsHidden = false;
+  $: target, itemIndex, (annotationsHidden = false);
   let image: HTMLImageElement;
   let cursor: Point | undefined = undefined;
   let { draft, history } = createDraftStore();
@@ -63,6 +66,7 @@
   <svelte:fragment slot="content">
     {#if target}
       <MediaViewer
+        bind:annotationsHidden
         size={$loadState.mediaState?.states[0].size}
         {viewHeight}
         loadState={transitioning ? "loading" : $loadState.loadState}
@@ -94,6 +98,7 @@
   </svelte:fragment>
   <svelte:fragment slot="control">
     <ControlMenu
+      {annotationsHidden}
       bind:config
       bind:draft={$draft}
       on:change={draft.snapshot}

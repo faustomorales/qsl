@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from "svelte";
   import type { Dimensions, Point, MediaLoadState } from "../library/types.js";
   import { convertCoordinates } from "../library/geometry.js";
-  import { focus } from "../library/common.js";
+  import { elementIsFocused, focus } from "../library/common.js";
   import RangeSlider from "./RangeSlider.svelte";
   import ClickTarget from "./ClickTarget.svelte";
   import EnhancementControls from "./EnhancementControls.svelte";
@@ -12,13 +12,38 @@
     viewHeight: number | null = 384,
     fixedHeight: boolean = true,
     loadState: MediaLoadState = "loaded",
-    enhancementControls: boolean = true;
+    enhancementControls: boolean = true,
+    annotationsHidden: boolean = false;
   let main: HTMLDivElement;
   let view: HTMLDivElement;
   let mini: HTMLDivElement;
   let viewWidth: number | undefined = undefined;
   let destroy: () => void;
   const cleanup = () => focus(main);
+  const onAnnotationShortcut = (event: KeyboardEvent) => {
+    if (
+      !$$slots.regions ||
+      !main ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.key.toLowerCase() !== "h" ||
+      !event.shiftKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      !elementIsFocused(main, event.target) ||
+      (event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+          event.target.matches(
+            "input:not([type=checkbox]):not([type=radio]):not([type=range])",
+          )))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    annotationsHidden = !annotationsHidden;
+  };
   const defaultBasis = {
     view: {
       width: undefined as number | undefined,
@@ -278,6 +303,8 @@
   onDestroy(() => destroy());
 </script>
 
+<svelte:window on:keydown={onAnnotationShortcut} />
+
 <div
   style="--media-viewer-scale: {state.zoom}; --media-viewer-rotation: {state.rotation}; --media-viewer-x: {100 *
     state.x}%; --media-viewer-y: {100 *
@@ -314,7 +341,9 @@
     <ClickTarget />
     <div class="main {loadState}" bind:this={main}>
       <slot name="main" />
-      <slot name="regions" />
+      <div hidden={annotationsHidden}>
+        <slot name="regions" />
+      </div>
     </div>
     {#if loadState === "error"}
       <p role="status">Unable to load media.</p>
@@ -330,7 +359,9 @@
         <div class="image">
           <slot name="mini" />
         </div>
-        <slot name="regions" />
+        <div hidden={annotationsHidden}>
+          <slot name="regions" />
+        </div>
         <div class="limits" />
         <div class="click-target" on:click={onMinimapClick} />
       {/if}
@@ -379,6 +410,16 @@
           ]}
         />
       {/if}
+      {#if $$slots.regions}
+        <label class="annotation-toggle">
+          <input
+            type="checkbox"
+            bind:checked={annotationsHidden}
+            aria-keyshortcuts="Shift+H"
+          />
+          Hide Annotations <kbd aria-hidden="true">Shift+H</kbd>
+        </label>
+      {/if}
     </div>
   </div>
 </div>
@@ -424,6 +465,12 @@
   }
   .controls {
     flex: 100% 0 1;
+  }
+  .annotation-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-top: 0.5em;
   }
   .minimap {
     --media-viewer-scale: scale(

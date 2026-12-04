@@ -22,11 +22,14 @@
     draft: DraftState,
     layout: "horizontal" | "vertical" = "vertical",
     disableRegions: boolean = false,
+    annotationsHidden: boolean = false,
     configShortcuts: { [key: string]: string } | undefined = undefined,
     regions: boolean = true;
   const dispatcher = createEventDispatcher();
-  $: action = (event: { detail: { name: string } }) =>
-    dispatcher(event.detail.name);
+  $: action = (event: { detail: { name: string } }) => {
+    const { name } = event.detail;
+    if (name !== "undo" || !annotationsHidden) dispatcher(name);
+  };
   let container: HTMLDivElement;
   $: level = draft.drawing.active
     ? "regions"
@@ -67,6 +70,7 @@
     };
   };
   const save = (event: { detail: { labels: LabelData } }) => {
+    if (annotationsHidden && draft.drawing.active) return;
     dispatcher("change");
     if (draft.drawing.active) {
       draft = {
@@ -111,7 +115,8 @@
     {configShortcuts}
     {editableConfig}
     disabled={disabled ||
-      (level == "regions" && !!draft.drawing.active?.region.readonly)}
+      (level === "regions" &&
+        (annotationsHidden || !!draft.drawing.active?.region.readonly))}
     on:change={save}
     on:editConfig={(event) => {
       const config = state.config.find((c) => c.name == event.detail.name);
@@ -141,7 +146,7 @@
                 mode: event.detail.labels.drawingMode[0],
               },
             })}
-          disabled={!!draft.drawing.active || disabled}
+          disabled={annotationsHidden || !!draft.drawing.active || disabled}
           labels={{ drawingMode: [draft.drawing.mode] }}
           config={[
             {
@@ -168,7 +173,8 @@
           on:change={ensureMaskMode}
           min={1}
           max={50}
-          disabled={draft.drawing.active && draft.drawing.mode !== "masks"}
+          disabled={annotationsHidden ||
+            (draft.drawing.active && draft.drawing.mode !== "masks")}
           ariaLabel="segmentation mask labeling radius"
         />
       </div>
@@ -184,7 +190,8 @@
               .fill(undefined)
               .map((v, i) => ({ value: i * 5, label: (i * 5).toString() }))
           )}
-          disabled={draft.drawing.active && draft.drawing.mode !== "masks"}
+          disabled={annotationsHidden ||
+            (draft.drawing.active && draft.drawing.mode !== "masks")}
           max={20}
           ariaLabel="segmentation mask flood threshold"
         />
@@ -197,6 +204,7 @@
       {#if draft.drawing.active}
         <ButtonGroup
           on:click={({ detail: { name } }) => {
+            if (annotationsHidden) return;
             if (name !== "save-region" && name !== "delete-region") {
               dispatcher(name);
               return;
@@ -225,7 +233,7 @@
                 ? "Deselect"
                 : "Finish",
               event: "save-region",
-              disabled: !valid,
+              disabled: annotationsHidden || !valid,
               tooltip: valid
                 ? "Finish labeling region"
                 : "Please fill all required fields.",
@@ -237,14 +245,14 @@
               shortcuts: [{ key: "Delete" }, { key: "Backspace" }],
               event: "delete-region",
               tooltip: "Delete this region.",
-              disabled: disabled,
+              disabled: disabled || annotationsHidden,
             },
             {
               text: "Undo",
               event: "undo",
               tooltip: "Undo last operation",
               hidden: !actions.undo,
-              disabled,
+              disabled: disabled || annotationsHidden,
               shortcuts: [{ key: "z", ctrlKey: true }],
             },
           ]}
@@ -290,7 +298,7 @@
               hidden: !actions.undo,
               shortcuts: [{ key: "z", ctrlKey: true }],
               tooltip: "Undo the last action",
-              disabled,
+              disabled: disabled || annotationsHidden,
             },
             {
               text: "Download",

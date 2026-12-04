@@ -40,7 +40,7 @@
   };
   $: target, labels, draft.reset(labels);
   $: ({ state: loadState, callbacks: loadCallbacks } = createContentLoader({
-    targets: [target],
+    targets: [target && "image stack"],
     load: async (event: { detail: StackContentState }) => event.detail,
   }));
   let layout: "horizontal" | "vertical";
@@ -69,6 +69,7 @@
           stack={target}
           bind:element={image}
           on:load={loadCallbacks[0].load}
+          on:error={loadCallbacks[0].error}
           {selected}
         />
         <ImageStack slot="mini" stack={target} {selected} />

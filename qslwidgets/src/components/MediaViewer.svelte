@@ -316,7 +316,9 @@
       <slot name="main" />
       <slot name="regions" />
     </div>
-    {#if loadState !== "loaded"}
+    {#if loadState === "error"}
+      <p role="status">Unable to load media.</p>
+    {:else if loadState !== "loaded"}
       <div class="spinner">
         <Spinner />
       </div>

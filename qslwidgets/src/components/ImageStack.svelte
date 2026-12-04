@@ -73,15 +73,19 @@
       />
     {/if}
   {/each}
-  {#each stack.images as image, imagei}
-    <img
-      class={`stack-image unselected`}
-      src={image.target}
-      on:load={loadCallbacks[imagei].load}
-      on:error={loadCallbacks[imagei].error}
-      alt={`hidden placeholder image for background loading`}
-    />
-  {/each}
+  <!-- A reused image with the same src does not fire another load event, so key
+       by the promise to create fresh img elements for each stack load. -->
+  {#key loadPromise}
+    {#each stack.images as image, imagei}
+      <img
+        class={`stack-image unselected`}
+        src={image.target}
+        on:load={loadCallbacks[imagei].load}
+        on:error={loadCallbacks[imagei].error}
+        alt={`hidden placeholder image for background loading`}
+      />
+    {/each}
+  {/key}
 </div>
 
 <style>

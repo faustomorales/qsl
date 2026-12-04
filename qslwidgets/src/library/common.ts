@@ -151,21 +151,25 @@ export const renderBitmapToCanvas = (
   let context = canvas.getContext("2d");
   if (context && bitmap) {
     const dimensions = bitmap.dimensions();
-    canvas.width = dimensions.width;
-    canvas.height = dimensions.height;
+    if (canvas.width !== dimensions.width || canvas.height !== dimensions.height) {
+      canvas.width = dimensions.width;
+      canvas.height = dimensions.height;
+    }
     const pixels = context.createImageData(dimensions.width, dimensions.height);
-    const blankValues = [0, 0, 0, 0];
-    const colorValues =
+    const rgba = new Uint32Array(pixels.data.buffer);
+    // Build the packed color in native byte order so it writes RGBA on any platform.
+    const colorBytes = new Uint8Array(
       color === "red"
         ? [255, 0, 0, 127]
         : color === "blue"
           ? [0, 0, 255, 127]
-          : [255, 255, 0, 127];
-    bitmap
-      .contents()
-      .forEach((v: number, i: number) =>
-        pixels.data.set(v === 255 ? colorValues : blankValues, i * 4)
-      );
+          : [255, 255, 0, 127],
+    );
+    const foreground = new Uint32Array(colorBytes.buffer)[0];
+    const values = bitmap.contents();
+    for (let index = 0; index < values.length; index++) {
+      if (values[index] === 255) rgba[index] = foreground;
+    }
     context.putImageData(pixels, 0, 0);
     return true;
   }

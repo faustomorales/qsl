@@ -94,7 +94,7 @@
             transform?.size ?? getNaturalDimensions(target),
             maxCanvasSize,
           );
-      const map = new Mask(region?.map.contents(), columns, rows);
+      const map = region ? region.map.copy() : new Mask(undefined, columns, rows);
       const dx = Math.max(drawing.radius * columns / width, 0.5);
       const dy = Math.max(drawing.radius * rows / height, 0.5);
       const start = previous ?? point;

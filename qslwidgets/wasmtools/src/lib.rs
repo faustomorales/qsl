@@ -234,11 +234,15 @@ impl Mask {
         }
     }
 
-    pub fn fill(&self, x: f32, y: f32, dx: f32, dy: f32, value: u8) -> Mask {
-        let mut filled = Mask {
+    pub fn copy(&self) -> Mask {
+        Mask {
             values: self.values.clone(),
-            dimensions: self.dimensions.clone(),
-        };
+            dimensions: self.dimensions,
+        }
+    }
+
+    pub fn fill(&self, x: f32, y: f32, dx: f32, dy: f32, value: u8) -> Mask {
+        let mut filled = self.copy();
         let x = ((x - dx) * self.dimensions.width as f32) as usize;
         let y = ((y - dy) * self.dimensions.height as f32) as usize;
         let width = ((dx * 2.) * self.dimensions.width as f32) as usize;

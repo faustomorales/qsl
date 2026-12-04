@@ -129,7 +129,9 @@
   <RegionList
     slot="regions"
     target={main}
+    drawingContext={`${itemIndex}:${target}:${frame.timestamp}:${playback.playhead}:${annotationsHidden}`}
     on:change={draft.snapshot}
+    on:strokeStart={() => draft.snapshot(true)}
     {maxCanvasSize}
     {config}
     bind:image={$draft.image}

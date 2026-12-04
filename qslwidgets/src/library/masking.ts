@@ -40,6 +40,14 @@ const getNaturalDimensions = (
   };
 };
 
+const getMaskDimensions = (base: Dimensions, maxSize: number): Dimensions => {
+  const scale = maxSize / Math.max(base.width, base.height);
+  return {
+    width: Math.round(scale * base.width),
+    height: Math.round(scale * base.height),
+  };
+};
+
 const img2hsv = (
   img: HTMLImageElement | HTMLVideoElement,
   canvas: HTMLCanvasElement,
@@ -53,8 +61,9 @@ const img2hsv = (
     throw Error("Failed to get a drawing context.");
   }
   const scale = maxSize / Math.max(baseCanvasSize.width, baseCanvasSize.height);
-  canvas.width = Math.round(scale * baseCanvasSize.width);
-  canvas.height = Math.round(scale * baseCanvasSize.height);
+  const dimensions = getMaskDimensions(baseCanvasSize, maxSize);
+  canvas.width = dimensions.width;
+  canvas.height = dimensions.height;
   context.filter = getComputedStyle(img).filter;
   if (transform) {
     context.transform(
@@ -127,4 +136,13 @@ const findMaskByPoint = (point: Point, masks: MaskLabel<Bitmap>[]): number => {
   );
 };
 
-export { Image, Mask, img2hsv, findMaskByPoint, bmp2rle, rle2bmp };
+export {
+  Image,
+  Mask,
+  img2hsv,
+  findMaskByPoint,
+  bmp2rle,
+  rle2bmp,
+  getMaskDimensions,
+  getNaturalDimensions,
+};

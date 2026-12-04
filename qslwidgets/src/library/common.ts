@@ -379,6 +379,7 @@ export const undoable = <T>(
     );
   };
   let lastSnapshotTime = Date.now();
+  let lastSnapshotSeparate = false;
   return {
     history: {
       undo: () => {
@@ -402,13 +403,16 @@ export const undoable = <T>(
         current = update;
         notify();
       },
-      snapshot: () => {
+      snapshot: (request?: Event | true) => {
+        const separate = request === true;
         const nextSnapshotTime = Date.now();
         let nextSnapshot: T = (serialize || structuredClone)(current);
         let remove: T[];
         // Debounce should not apply to the first item, since it's likely our "initial state"
         // and we do not want to overwrite it.
         if (
+          separate ||
+          lastSnapshotSeparate ||
           nextSnapshotTime - lastSnapshotTime > debounce ||
           history.length == 1
         ) {
@@ -426,12 +430,14 @@ export const undoable = <T>(
           destroy(remove, history);
         }
         lastSnapshotTime = nextSnapshotTime;
+        lastSnapshotSeparate = separate;
       },
       reset: (update: T) => {
         if (destroy) {
           destroy(history, [update]);
         }
         history = [];
+        lastSnapshotSeparate = false;
         current = update;
         notify();
       },

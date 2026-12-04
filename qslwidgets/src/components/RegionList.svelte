@@ -15,7 +15,13 @@
     snap,
   } from "../library/geometry.js";
   import { focus, computeDefaultRegionLabels } from "../library/common.js";
-  import { Mask, img2hsv, findMaskByPoint } from "../library/masking";
+  import {
+    Mask,
+    img2hsv,
+    findMaskByPoint,
+    getMaskDimensions,
+    getNaturalDimensions,
+  } from "../library/masking";
   import RegionBox from "./RegionBox.svelte";
   import RegionMask from "./RegionMask.svelte";
   import RegionPolygon from "./RegionPolygon.svelte";
@@ -28,15 +34,164 @@
     image: ImageData | null = null,
     transform: { size: Dimensions; layer: StackContentLayer } | undefined =
       undefined,
-    maxCanvasSize: number;
+    maxCanvasSize: number,
+    drawingContext: string | undefined = undefined;
   let container: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   const dispatcher = createEventDispatcher();
-  const onContainerMouseMove = (event: MouseEvent) =>
-    (cursor = convertCoordinates(
+  let stroke: {
+    drawing: DrawingState;
+    target: typeof target;
+    context: typeof drawingContext;
+    erase: boolean;
+    previous?: Point;
+  } | undefined;
+  let suppressClick = false;
+
+  function endStroke() {
+    stroke = undefined;
+  }
+
+  function checkStroke(
+    state: DrawingState,
+    media: typeof target,
+    context: string | undefined,
+  ) {
+    if (
+      stroke &&
+      (stroke.drawing !== state || stroke.target !== media || stroke.context !== context)
+    ) {
+      endStroke();
+    }
+  }
+
+  $: checkStroke(drawing, target, drawingContext);
+
+  function addStrokePoint(point: Point) {
+    if (!stroke) return;
+    const previous = stroke.previous;
+    const { width, height } = container.getBoundingClientRect();
+    if (drawing.mode === "polygons") {
+      // Keep mouse jitter from adding many vertices at the same location.
+      if (previous && getDistance(previous, point, { width, height }) < 4) return;
+      const region = drawing.active?.region;
+      drawing = {
+        ...drawing,
+        active: {
+          editable: true,
+          region: {
+            ...region,
+            labels: region?.labels ?? computeDefaultRegionLabels(config),
+            points: [...(region?.points ?? []), point],
+          },
+        },
+      };
+    } else if (drawing.mode === "masks") {
+      const region = drawing.active?.region;
+      const { width: columns, height: rows } = region
+        ? region.map.dimensions()
+        : getMaskDimensions(
+            transform?.size ?? getNaturalDimensions(target),
+            maxCanvasSize,
+          );
+      const map = new Mask(region?.map.contents(), columns, rows);
+      const dx = Math.max(drawing.radius * columns / width, 0.5);
+      const dy = Math.max(drawing.radius * rows / height, 0.5);
+      const start = previous ?? point;
+      const steps = Math.max(
+        1,
+        Math.ceil(Math.max(
+          Math.abs(point.x - start.x) * columns / dx,
+          Math.abs(point.y - start.y) * rows / dy,
+        )),
+      );
+      for (let step = 1; step <= steps; step++) {
+        const x = (start.x + (point.x - start.x) * step / steps) * columns;
+        const y = (start.y + (point.y - start.y) * step / steps) * rows;
+        const left = Math.max(0, Math.floor(x - dx));
+        const top = Math.max(0, Math.floor(y - dy));
+        map.fill_inplace(
+          left,
+          top,
+          Math.ceil(x + dx) - left,
+          Math.ceil(y + dy) - top,
+          stroke.erase ? 0 : 255,
+        );
+      }
+      drawing = {
+        ...drawing,
+        active: {
+          editable: true,
+          region: {
+            ...region,
+            labels: region?.labels ?? computeDefaultRegionLabels(config),
+            map,
+          },
+        },
+      };
+    }
+    stroke.drawing = drawing;
+    stroke.previous = point;
+  }
+
+  function onStrokeStart(event: PointerEvent) {
+    if (event.button !== 0) return;
+    suppressClick = false;
+    if (stroke && event.shiftKey) {
+      suppressClick = true;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (
+      !event.shiftKey ||
+      event.pointerType !== "mouse" ||
+      drawing.mode === "boxes" ||
+      (drawing.active && !drawing.active.editable) ||
+      container.closest(".media-viewer.dragging")
+    ) return;
+    const point = convertCoordinates(
       { x: event.pageX, y: event.pageY },
       container,
-    ));
+    );
+    if (!drawing.active) {
+      if (drawing.mode === "polygons" && (event.target as Element).closest(".polygon")) return;
+      if (drawing.mode === "masks" && (event.altKey || findMaskByPoint(point, labels.masks) !== -1)) return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = true;
+    dispatcher("strokeStart");
+    stroke = { drawing, target, context: drawingContext, erase: event.altKey };
+    addStrokePoint(point);
+    focus(container);
+  }
+
+  function onContainerPointerMove(event: PointerEvent) {
+    cursor = convertCoordinates(
+      { x: event.pageX, y: event.pageY },
+      container,
+    );
+    if (event.pointerType !== "mouse") return;
+    if (!event.shiftKey) endStroke();
+    if (stroke) addStrokePoint(cursor);
+  }
+
+  function onContainerPointerLeave() {
+    cursor = undefined;
+    if (stroke) stroke.previous = undefined;
+  }
+
+  function onWindowKeyUp(event: KeyboardEvent) {
+    if (event.key === "Shift" && !event.shiftKey) endStroke();
+  }
+
+  function suppressStrokeClick(event: MouseEvent) {
+    if (suppressClick && event.detail > 0) {
+      suppressClick = false;
+      event.stopImmediatePropagation();
+    }
+  }
   const getModifiedBoxPoints = (
     pt1: Point,
     click: Point,
@@ -239,12 +394,16 @@
   };
 </script>
 
+<svelte:window on:keyup|capture={onWindowKeyUp} on:blur={endStroke} />
+
 <div
   class="region-list {drawing.mode}-mode {drawing.active ? 'is-drawing' : ''} "
   bind:this={container}
+  on:pointerdown={onStrokeStart}
+  on:click|capture={suppressStrokeClick}
   on:click={onContainerClick}
-  on:mousemove={onContainerMouseMove}
-  on:mouseleave={() => (cursor = undefined)}
+  on:pointermove={onContainerPointerMove}
+  on:pointerleave={onContainerPointerLeave}
 >
   <div class="inactive">
     {#each labels.masks as region}
@@ -277,7 +436,7 @@
           ? "yellow"
           : "red"}
         polygon={drawing.active.region}
-        candidate={drawing.active.editable && cursor
+        candidate={drawing.active.editable && cursor && !stroke
           ? snap(
               cursor,
               drawing.active.region,

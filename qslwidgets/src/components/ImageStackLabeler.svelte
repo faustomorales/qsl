@@ -80,7 +80,9 @@
         <RegionList
           slot="regions"
           target={image}
+          drawingContext={`${itemIndex}:${selected.join(",")}:${annotationsHidden}`}
           on:change={draft.snapshot}
+          on:strokeStart={() => draft.snapshot(true)}
           {maxCanvasSize}
           {config}
           transform={$loadState.mediaState

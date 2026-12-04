@@ -7,6 +7,7 @@
   import ClickTarget from "./ClickTarget.svelte";
   import EnhancementControls from "./EnhancementControls.svelte";
   import Spinner from "./Spinner.svelte";
+  import Tooltip from "./Tooltip.svelte";
   import * as useGesture from "@use-gesture/vanilla";
   export let size: Dimensions | undefined,
     viewHeight: number | null = 384,
@@ -411,13 +412,14 @@
         />
       {/if}
       {#if $$slots.regions}
-        <label class="annotation-toggle">
+        <label class="annotation-toggle tooltip-trigger">
           <input
             type="checkbox"
             bind:checked={annotationsHidden}
             aria-keyshortcuts="Shift+H"
           />
-          Hide Annotations <kbd aria-hidden="true">Shift+H</kbd>
+          Hide Annotations
+          <Tooltip text="Shift+H" ariaHidden={true} />
         </label>
       {/if}
     </div>
@@ -467,10 +469,14 @@
     flex: 100% 0 1;
   }
   .annotation-toggle {
+    position: relative;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
     margin-top: 0.5em;
+    color: var(--label-color);
+    font-size: 12pt;
   }
   .minimap {
     --media-viewer-scale: scale(

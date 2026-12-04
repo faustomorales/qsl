@@ -32,14 +32,24 @@
   style="
     left: {html.left};
     top: {html.top};
+    color: {color};
   "
   on:click
   on:mousemove
 >
-  <text on:click fill={color} alignment-baseline="hanging">
-    {html.labels}
-  </text>
-  {#each html.lines as line}
-    <line stroke={color} x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} />
-  {/each}
+  <g style={polygon.readonly ? polygon.style : undefined}>
+    <text on:click fill="currentColor" stroke="none" alignment-baseline="hanging">
+      {html.labels}
+    </text>
+    {#each html.lines as line}
+      <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} />
+    {/each}
+  </g>
 </svg>
+
+<style>
+  g {
+    stroke: currentColor;
+    stroke-width: calc(2px / var(--media-viewer-scale, 1));
+  }
+</style>

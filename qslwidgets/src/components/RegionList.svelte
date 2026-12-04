@@ -273,7 +273,9 @@
       <div />
     {:else if drawing.mode === "polygons"}
       <RegionPolygon
-        color="red"
+        color={drawing.active.region.readonly && drawing.active.region.style
+          ? "yellow"
+          : "red"}
         polygon={drawing.active.region}
         candidate={drawing.active.editable && cursor
           ? snap(
@@ -316,8 +318,7 @@
     z-index: 1;
   }
 
-  :global(.region rect),
-  :global(.region line) {
+  :global(.region rect) {
     stroke-width: calc(2px / var(--media-viewer-scale, 1));
   }
 

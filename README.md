@@ -273,6 +273,8 @@ typing in a text field or drawing a region.
       - `polygons`: Polygon labels for the image of the form:
         - `points` [required]: A list of `{x: float, y: float}` values. `x` and `y` represent percentage of width and height, respectively.
         - `labels`: An object of the same form as the `image` key above.
+        - `readonly` [optional]: Set to `true` to lock the polygon's points and labels against edits in the labeling interface.
+        - `style` [optional]: Inline CSS declarations for a readonly polygon's SVG group, for example `"color: gold; stroke-width: 2px; stroke-dasharray: 6 3;"`. Use `color` for both the outline and label text, or `stroke` to set the outline color independently. The browser interprets the CSS directly. The style also applies while the polygon is selected.
       - `boxes`: Rectilinear bounding box labels for the image of the form:
         - `pt1` [required]: The top-left point as an `{x: float, y: float}` object.
         - `pt2` [required]: The bottom-right point. Same format as `pt1`.

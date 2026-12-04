@@ -24,6 +24,7 @@ interface BaseRegionLabel {
 
 export interface PolygonLabel extends BaseRegionLabel {
   points: Point[];
+  style?: string;
 }
 
 export interface AlignedBoxLabel extends BaseRegionLabel {

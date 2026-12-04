@@ -27,7 +27,6 @@
     actions: WidgetActions = {};
   const dispatcher = createEventDispatcher();
   let annotationsHidden = false;
-  $: target, itemIndex, (annotationsHidden = false);
   let image: HTMLImageElement;
   let cursor: Point | undefined = undefined;
   let { draft, history } = createDraftStore();
@@ -67,6 +66,7 @@
     {#if target}
       <MediaViewer
         bind:annotationsHidden
+        annotationItem={itemIndex ?? target}
         size={$loadState.mediaState?.states[0].size}
         {viewHeight}
         loadState={transitioning ? "loading" : $loadState.loadState}

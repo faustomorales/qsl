@@ -32,7 +32,6 @@
     actions: WidgetActions = {};
   const dispatcher = createEventDispatcher();
   let annotationsHidden = false;
-  $: target, itemIndex, (annotationsHidden = false);
   let main: HTMLVideoElement;
   let mini: HTMLVideoElement;
   let { label: frame } = labels4timestamp(labels, 0);
@@ -114,6 +113,7 @@
 
 <MediaViewer
   bind:annotationsHidden
+  annotationItem={itemIndex ?? target}
   {viewHeight}
   size={$loadState.mediaState?.states[0].size}
   loadState={transitioning ? "loading" : $loadState.loadState}

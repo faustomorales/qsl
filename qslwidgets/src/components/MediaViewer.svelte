@@ -14,7 +14,9 @@
     fixedHeight: boolean = true,
     loadState: MediaLoadState = "loaded",
     enhancementControls: boolean = true,
-    annotationsHidden: boolean = false;
+    annotationsHidden: boolean = false,
+    annotationItem: unknown = undefined;
+  $: annotationItem, (annotationsHidden = false);
   let main: HTMLDivElement;
   let view: HTMLDivElement;
   let mini: HTMLDivElement;
@@ -26,7 +28,6 @@
       !$$slots.regions ||
       !main ||
       event.defaultPrevented ||
-      event.repeat ||
       event.isComposing ||
       event.key.toLowerCase() !== "h" ||
       !event.shiftKey ||
@@ -43,7 +44,8 @@
       return;
     }
     event.preventDefault();
-    annotationsHidden = !annotationsHidden;
+    event.stopPropagation();
+    if (!event.repeat) annotationsHidden = !annotationsHidden;
   };
   const defaultBasis = {
     view: {
@@ -219,6 +221,10 @@
     }
   };
   onMount(() => {
+    // Notebook shortcuts can intercept keydown at the document in capture phase.
+    if ($$slots.regions) {
+      window.addEventListener("keydown", onAnnotationShortcut, true);
+    }
     const gestures = new useGesture.Gesture(
       main,
       {
@@ -297,14 +303,13 @@
       }
     }, 100);
     destroy = () => {
+      window.removeEventListener("keydown", onAnnotationShortcut, true);
       gestures.destroy();
       clearInterval(intervalId);
     };
   });
   onDestroy(() => destroy());
 </script>
-
-<svelte:window on:keydown={onAnnotationShortcut} />
 
 <div
   style="--media-viewer-scale: {state.zoom}; --media-viewer-rotation: {state.rotation}; --media-viewer-x: {100 *

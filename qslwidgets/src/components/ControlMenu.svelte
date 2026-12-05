@@ -186,13 +186,14 @@
           min={-1}
           step={1}
           marks={[{ value: -1, label: "Off" }].concat(
-            new Array(5)
-              .fill(undefined)
-              .map((v, i) => ({ value: i * 5, label: (i * 5).toString() }))
+            [20, 40, 60, 80, 100].map((value) => ({
+              value,
+              label: String(value),
+            }))
           )}
           disabled={annotationsHidden ||
             (draft.drawing.active && draft.drawing.mode !== "masks")}
-          max={20}
+          max={100}
           ariaLabel="segmentation mask flood threshold"
         />
       </div>

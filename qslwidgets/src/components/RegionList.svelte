@@ -9,7 +9,7 @@
     Config,
     Bitmap,
   } from "../library/types.js";
-  import { createEventDispatcher } from "svelte";
+  import { createEventDispatcher, tick } from "svelte";
   import {
     getDistance,
     convertCoordinates,
@@ -22,6 +22,7 @@
     findMaskByPoint,
     getMaskDimensions,
     getNaturalDimensions,
+    beginMaskEdit,
     notifyMaskEdit,
     type MaskBrushArea,
   } from "../library/masking";
@@ -135,6 +136,7 @@
         // The undo snapshot shares the old bitmap. Publish a private copy before
         // editing it in place for the remainder of this stroke.
         stroke.map = map;
+        const clearInitialEdit = beginMaskEdit(map, region?.map, areas, stroke.erase);
         drawing = {
           ...drawing,
           active: {
@@ -146,6 +148,8 @@
             },
           },
         };
+        // Both overlays can reuse their current canvas during this update.
+        void tick().then(clearInitialEdit);
       }
     }
     stroke.drawing = drawing;

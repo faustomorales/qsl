@@ -9,7 +9,6 @@ import type {
   LabelConfig,
   LabelData,
   Point,
-  Bitmap,
   MediaLoadState,
   DraftState,
   TimestampInfoWithMatch,
@@ -138,42 +137,6 @@ export const computeDefaultRegionLabels = (config: Config): LabelData => {
   return config.regions
     ? Object.fromEntries(config.regions.map((r) => [r.name, r.defaults || []]))
     : {};
-};
-
-export const renderBitmapToCanvas = (
-  bitmap: Bitmap,
-  canvas: HTMLCanvasElement,
-  color: "red" | "blue" | "yellow"
-) => {
-  if (!canvas) {
-    return false;
-  }
-  let context = canvas.getContext("2d");
-  if (context && bitmap) {
-    const dimensions = bitmap.dimensions();
-    if (canvas.width !== dimensions.width || canvas.height !== dimensions.height) {
-      canvas.width = dimensions.width;
-      canvas.height = dimensions.height;
-    }
-    const pixels = context.createImageData(dimensions.width, dimensions.height);
-    const rgba = new Uint32Array(pixels.data.buffer);
-    // Build the packed color in native byte order so it writes RGBA on any platform.
-    const colorBytes = new Uint8Array(
-      color === "red"
-        ? [255, 0, 0, 127]
-        : color === "blue"
-          ? [0, 0, 255, 127]
-          : [255, 255, 0, 127],
-    );
-    const foreground = new Uint32Array(colorBytes.buffer)[0];
-    const values = bitmap.contents();
-    for (let index = 0; index < values.length; index++) {
-      if (values[index] === 255) rgba[index] = foreground;
-    }
-    context.putImageData(pixels, 0, 0);
-    return true;
-  }
-  return false;
 };
 
 export const buildOptions = (

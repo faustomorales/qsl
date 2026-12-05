@@ -8,7 +8,11 @@
     {#each Object.entries(metadata) as [key, value]}
       <div class="entry">
         <span class="key">{key}</span>
-        <span class="value">{value}</span>
+        {#if value !== null && typeof value === "object"}
+          <pre class="value">{JSON.stringify(value, null, 2)}</pre>
+        {:else}
+          <span class="value">{String(value)}</span>
+        {/if}
       </div>
     {/each}
   </div>
@@ -25,6 +29,7 @@
     padding: 10px;
     display: flex;
     flex-direction: row;
+    min-width: 0;
   }
   .key {
     text-align: right;
@@ -34,6 +39,10 @@
   .value {
     text-align: left;
     padding-left: 5px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
+  pre.value {
+    margin: 0;
+    white-space: pre-wrap;
   }
 </style>

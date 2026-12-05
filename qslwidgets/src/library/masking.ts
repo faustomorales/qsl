@@ -22,6 +22,25 @@ export interface MaskBrushArea {
 
 type MaskEditListener = (areas: MaskBrushArea[], erase: boolean) => void;
 const maskEditListeners = new WeakMap<Bitmap, Set<MaskEditListener>>();
+const initialMaskEdits = new WeakMap<Bitmap, {
+  previous: Bitmap | undefined;
+  areas: MaskBrushArea[];
+  erase: boolean;
+}>();
+
+export function beginMaskEdit(
+  bitmap: Bitmap,
+  previous: Bitmap | undefined,
+  areas: MaskBrushArea[],
+  erase: boolean,
+) {
+  initialMaskEdits.set(bitmap, { previous, areas, erase });
+  return () => initialMaskEdits.delete(bitmap);
+}
+
+export function getInitialMaskEdit(bitmap: Bitmap) {
+  return initialMaskEdits.get(bitmap);
+}
 
 export function subscribeToMaskEdits(bitmap: Bitmap, listener: MaskEditListener) {
   let listeners = maskEditListeners.get(bitmap);
@@ -34,6 +53,8 @@ export function subscribeToMaskEdits(bitmap: Bitmap, listener: MaskEditListener)
 }
 
 export function notifyMaskEdit(bitmap: Bitmap, areas: MaskBrushArea[], erase: boolean) {
+  const initial = initialMaskEdits.get(bitmap);
+  if (initial) initial.areas = initial.areas.concat(areas);
   maskEditListeners.get(bitmap)?.forEach((listener) => listener(areas, erase));
 }
 

@@ -1,7 +1,8 @@
 import type { Writable, Readable } from "svelte/store";
 import type { Image, Mask } from "./wasm-types/qslwidgets_wasmtools";
 
-export type ArbitraryMetadata = { [key: string]: string | number };
+type MetadataValue = string | number | boolean | null | MetadataValue[] | ArbitraryMetadata;
+export type ArbitraryMetadata = { [key: string]: MetadataValue };
 export type Point = { x: number; y: number };
 export type Vec = { dx: number; dy: number };
 export type Scale = { sx: number; sy: number };

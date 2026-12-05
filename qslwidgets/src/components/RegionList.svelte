@@ -284,6 +284,40 @@
     };
     focus(container);
   };
+  function paintMaskClick(point: Point, erase: boolean) {
+    if (drawing.mode !== "masks") return;
+
+    dispatcher("change");
+    if (erase || drawing.threshold < 0) {
+      // A single dab uses the same bounds and incremental rendering as a stroke.
+      stroke = { drawing, target, context: drawingContext, erase };
+      addStrokePoint(point);
+      endStroke();
+      return;
+    }
+
+    const { width, height } = container.getBoundingClientRect();
+    const region = drawing.active?.region;
+    image ??= img2hsv(target, canvas, maxCanvasSize, transform);
+    const dx = drawing.radius / width;
+    const dy = drawing.radius / height;
+    const limit = 1_000_000;
+    const map = region
+      ? region.map.flood(image, point.x, point.y, dx, dy, drawing.threshold, limit)
+      : Mask.from_flood(image, point.x, point.y, dx, dy, drawing.threshold, limit);
+    drawing = {
+      ...drawing,
+      active: {
+        editable: true,
+        region: {
+          ...region,
+          labels: region?.labels ?? computeDefaultRegionLabels(config),
+          map,
+        },
+      },
+    };
+  }
+
   const onContainerClick = (event: MouseEvent) => {
     if (container.closest(".media-viewer.dragging")) {
       // We need to do this because our CSS-based rule
@@ -340,39 +374,7 @@
             },
           };
         } else if (drawing.mode === "masks") {
-          // Adding to a mask.
-          dispatcher("change");
-          if (!image) {
-            image = img2hsv(target, canvas, maxCanvasSize, transform);
-          }
-          const dimensions = target.getBoundingClientRect();
-          drawing = {
-            ...drawing,
-            mode: "masks",
-            active: {
-              editable: true,
-              region: {
-                ...drawing.active.region,
-                map: event.altKey
-                  ? drawing.active.region.map.fill(
-                      point.x,
-                      point.y,
-                      drawing.radius / dimensions.width,
-                      drawing.radius / dimensions.height,
-                      0,
-                    )
-                  : drawing.active.region.map.flood(
-                      image,
-                      point.x,
-                      point.y,
-                      drawing.radius / dimensions.width,
-                      drawing.radius / dimensions.height,
-                      drawing.threshold,
-                      1_000_000,
-                    ),
-              },
-            },
-          };
+          paintMaskClick(point, event.altKey);
         }
       }
     } else if (drawing.mode === "boxes") {
@@ -403,35 +405,12 @@
         },
       };
     } else if (drawing.mode === "masks") {
-      // Creating a new mask.
-      dispatcher("change");
       const index = event.altKey ? -1 : findMaskByPoint(point, labels.masks);
       if (index > -1) {
+        dispatcher("change");
         return createOnRegionClick(index)(event);
       }
-      const dimensions = container.getBoundingClientRect();
-      if (!image) {
-        image = img2hsv(target, canvas, maxCanvasSize, transform);
-      }
-      drawing = {
-        ...drawing,
-        mode: "masks",
-        active: {
-          editable: true,
-          region: {
-            labels: computeDefaultRegionLabels(config),
-            map: Mask.from_flood(
-              image,
-              point.x,
-              point.y,
-              drawing.radius / dimensions.width,
-              drawing.radius / dimensions.height,
-              drawing.threshold,
-              1_000_000,
-            ),
-          },
-        },
-      };
+      paintMaskClick(point, false);
     }
     focus(container);
   };

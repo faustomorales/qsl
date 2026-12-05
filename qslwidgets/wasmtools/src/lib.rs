@@ -1,6 +1,6 @@
 use itertools::Itertools;
 use js_sys::Uint8ClampedArray;
-use queues::{queue, IsQueue, Queue};
+use std::collections::VecDeque;
 use serde::Serialize;
 use serde_wasm_bindgen;
 use wasm_bindgen::prelude::{wasm_bindgen, JsValue};
@@ -313,8 +313,8 @@ fn flood(
         dimensions,
     };
     let radius_vector = Vector {
-        dx: (2. * dx * dimensions.width as f32) as i32,
-        dy: (2. * dy * dimensions.height as f32) as i32,
+        dx: ((2. * dx * dimensions.width as f32) as i32).max(1),
+        dy: ((2. * dy * dimensions.height as f32) as i32).max(1),
         di: -1,
     };
     let point1 = Point {
@@ -344,50 +344,28 @@ fn flood(
     match !image.values.is_none() && (threshold > -1) {
         true => {
             let threshold2 = threshold.pow(2);
-            let mut q: Queue<FloodFillNode> = queue![];
+            let mut queue = VecDeque::new();
             let scale = Scale {
                 sx: image.dimensions.width as f32 / mask.dimensions.width as f32,
                 sy: image.dimensions.height as f32 / mask.dimensions.height as f32,
             };
-            targets
-                .iter()
-                .for_each(|point| match image.get(point.x, point.y, &scale) {
-                    Ok(value) => {
-                        q.add(FloodFillNode {
-                            value,
-                            point: *point,
-                        })
-                        .ok();
-                    }
-                    _ => (),
-                });
+            for point in targets {
+                if let Ok(value) = image.get(point.x, point.y, &scale) {
+                    queue.push_back(FloodFillNode { value, point });
+                }
+            }
             let mut count = 0;
-            while q.size() > 0 && (count < limit) {
-                match q.remove() {
-                    Ok(node) => {
-                        DIRECTIONS.iter().for_each(|vector| {
-                            let point = node.point.add(&vector);
-                            match mask.visit(&point, vector.di) {
-                                Ok(NodeState::Matched) => (),
-                                Ok(NodeState::Visited) => (),
-                                Ok(NodeState::Unknown) => match image.get(point.x, point.y, &scale)
-                                {
-                                    Ok(value) => match value.equals(&node.value, threshold2) {
-                                        true => match mask.set(&point, 255) {
-                                            Ok(()) => {
-                                                q.add(FloodFillNode { value: node.value, point }).ok();
-                                            }
-                                            _ => (),
-                                        },
-                                        false => (),
-                                    },
-                                    _ => (),
-                                },
-                                _ => (),
+            while count < limit {
+                let Some(node) = queue.pop_front() else { break };
+                for vector in &DIRECTIONS {
+                    let point = node.point.add(vector);
+                    if let Ok(NodeState::Unknown) = mask.visit(&point, vector.di) {
+                        if let Ok(value) = image.get(point.x, point.y, &scale) {
+                            if value.equals(&node.value, threshold2) && mask.set(&point, 255).is_ok() {
+                                queue.push_back(FloodFillNode { value: node.value, point });
                             }
-                        });
+                        }
                     }
-                    _ => {}
                 }
                 count += 1;
             }

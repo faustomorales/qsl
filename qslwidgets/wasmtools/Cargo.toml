@@ -21,7 +21,6 @@ opt-level = "z"
 console_error_panic_hook = "0.1.7"
 js-sys = "0.3.22"
 itertools = "0.10.3"
-queues = "1.1.0"
 serde-wasm-bindgen = "0.5"
 
 # The `web-sys` crate allows you to interact with the various browser APIs,

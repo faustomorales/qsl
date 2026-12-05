@@ -223,6 +223,41 @@ impl Mask {
         flood(image, image.dimensions, x, y, dx, dy, threshold, limit)
     }
 
+    pub fn from_runs(counts: &[u32], width: usize, height: usize) -> Mask {
+        let size = width.checked_mul(height).expect("Invalid mask dimensions.");
+        let total = counts
+            .iter()
+            .try_fold(0usize, |total, &count| total.checked_add(count as usize));
+        assert_eq!(total, Some(size), "Run lengths do not match mask dimensions.");
+
+        let mut values = Vec::with_capacity(size);
+        for (index, &count) in counts.iter().enumerate() {
+            let value = if index % 2 == 0 { 255 } else { 0 };
+            values.resize(values.len() + count as usize, value);
+        }
+        Mask {
+            values,
+            dimensions: Dimensions { width, height },
+        }
+    }
+
+    pub fn run_lengths(&self) -> Vec<u32> {
+        let mut counts = Vec::new();
+        let mut foreground = true;
+        let mut count = 0;
+        for &value in &self.values {
+            let matched = value == 255;
+            if matched != foreground {
+                counts.push(count);
+                count = 0;
+                foreground = matched;
+            }
+            count += 1;
+        }
+        counts.push(count);
+        counts
+    }
+
     pub fn fill_inplace(&mut self, x: usize, y: usize, width: usize, height: usize, value: u8) {
         let x1 = std::cmp::max(x, 0);
         let y1 = std::cmp::max(y, 0);

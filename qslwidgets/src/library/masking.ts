@@ -142,34 +142,13 @@ const img2hsv = (
 };
 
 const rle2bmp = (rlemap: RLEMap): Bitmap => {
-  return new Mask(
-    new Uint8ClampedArray(
-      rlemap.counts
-        .map((length, index) =>
-          Array.from(Array(length).keys()).map(() =>
-            index % 2 === 0 ? matchedValue : 0
-          )
-        )
-        .flat()
-    ),
-    rlemap.dimensions.width,
-    rlemap.dimensions.height
-  );
+  const { counts, dimensions: { width, height } } = rlemap;
+  return Mask.from_runs(Uint32Array.from(counts), width, height);
 };
 
 const bmp2rle = (bitmap: Bitmap): RLEMap => {
   return {
-    counts: bitmap.contents().reduce(
-      (memo, value) => {
-        if (((memo.length - 1) % 2 == 0) == (value == matchedValue)) {
-          memo[memo.length - 1] += 1;
-        } else {
-          memo.push(1);
-        }
-        return memo;
-      },
-      [0]
-    ),
+    counts: Array.from(bitmap.run_lengths()),
     dimensions: bitmap.dimensions(),
   };
 };

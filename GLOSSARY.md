@@ -12,3 +12,6 @@ A drawing gesture that traces part or all of a polygon boundary along the cursor
 
 **Mask stroke**:
 A continuous brush mark on a mask that appears as the labeler paints and can be undone as a single edit.
+
+**Region color map**:
+A task-wide rule that assigns display colors from the values of a chosen region label, with a fallback color when no value matches.

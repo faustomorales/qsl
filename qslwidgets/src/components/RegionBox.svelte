@@ -32,6 +32,7 @@
   on:click
   on:mousemove
   class="region box"
+  style:color={color}
   width={html.width}
   height={html.height}
   style="
@@ -40,7 +41,7 @@
     height: {html.height};
   "
 >
-  <text on:click fill={color} z={0} dominant-baseline="hanging">
+  <text on:click fill="currentColor" z={0} dominant-baseline="hanging">
     {html.labels}
   </text>
   <rect
@@ -50,7 +51,7 @@
     y="0"
     width="100%"
     height="100%"
-    stroke={color}
+    stroke="currentColor"
     z={1}
   />
 </svg>

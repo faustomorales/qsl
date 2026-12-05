@@ -237,6 +237,9 @@ typing in a text field or drawing a region.
       - `displayName`: The displayed name for the option. Defaults to the same value as `name`.
       - `shortcut`: A single-character that will be used as a keyboard shortcut for this option. If not set, `qsl` will try to generate one on-the-fly.
   - `regions` [required]: The labeling configuration at the region-level for images and video frames. It has no effect of `time-series` targets. It is a list of objects with the same structure as that of the `image` key.
+  - `regionColorMap` (optional) assigns display colors to masks, polygons, and boxes by region label. For example, `{"labelKey": "condition", "default": "#64748b", "mapping": {"healthy": "#16a34a", "damaged": "#dc2626"}}`.
+    - `labelKey` is the region label's `name`. Mapping keys are stored label values, such as option names. When a region has several values, the first mapped value in stored order wins. Missing and unmatched values use `default`.
+    - Each mapped value and the default is a CSS color. It tints masks and colors the outlines and label text of polygons and boxes. Active editable regions use red. An explicit readonly polygon `style` takes precedence for the colors it specifies.
 - `items` [required]: A list of items to label, each of which have the following properties.
   - `jsonpath`: The location in which to save labels. If neither this property nor the top-level `jsonpath` parameters are set, you must get the labels from `labeler.items`.
   - `type` [optional, default=`image`]: The type of the labeling target. The options are `image`, `video`, and `time-series`.

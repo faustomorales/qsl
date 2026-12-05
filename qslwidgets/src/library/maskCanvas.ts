@@ -1,12 +1,10 @@
 import type { MaskBrushArea } from "./masking.js";
 import type { Bitmap } from "./types.js";
 
-export type MaskColor = "red" | "blue" | "yellow";
-
 export function createMaskCanvas(
   container: HTMLElement,
   bitmap: Bitmap,
-  color: MaskColor,
+  color: string,
   blank: boolean,
 ) {
   const { width, height } = bitmap.dimensions();
@@ -15,6 +13,9 @@ export function createMaskCanvas(
   const columns = Math.ceil(width / tileSize);
   const tiles = new Map<number, CanvasRenderingContext2D>();
   container.replaceChildren();
+  container.style.color = color;
+  const tint = getComputedStyle(container).color;
+  const opacity = 127 / 255;
 
   function getTile(x: number, y: number, create: boolean) {
     const key = (y / tileSize) * columns + x / tileSize;
@@ -32,8 +33,8 @@ export function createMaskCanvas(
     canvas.style.height = `${100 * canvas.height / height}%`;
     const context = canvas.getContext("2d");
     if (!context) return undefined;
-    context.fillStyle = color;
-    context.globalAlpha = 127 / 255;
+    context.fillStyle = tint;
+    context.globalAlpha = opacity;
     tiles.set(key, context);
     container.appendChild(canvas);
     return context;
@@ -41,13 +42,16 @@ export function createMaskCanvas(
 
   if (!blank) {
     const values = bitmap.contents();
-    const colorBytes = new Uint8Array([
-      color === "blue" ? 0 : 255,
-      color === "yellow" ? 255 : 0,
-      color === "blue" ? 255 : 0,
-      127,
-    ]);
-    const foreground = new Uint32Array(colorBytes.buffer)[0];
+    // Sample the browser's color conversion once for the packed pixel writes.
+    const sample = document.createElement("canvas");
+    sample.width = 1;
+    sample.height = 1;
+    const context = sample.getContext("2d");
+    if (!context) throw new Error("Unable to create a mask canvas context");
+    context.fillStyle = tint;
+    context.globalAlpha = opacity;
+    context.fillRect(0, 0, 1, 1);
+    const foreground = new Uint32Array(context.getImageData(0, 0, 1, 1).data.buffer)[0];
     for (let y = 0; y < height; y += tileSize) {
       const tileHeight = Math.min(tileSize, height - y);
       for (let x = 0; x < width; x += tileSize) {

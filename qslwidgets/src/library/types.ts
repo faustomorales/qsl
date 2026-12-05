@@ -97,10 +97,17 @@ export interface RegionLabelConfig extends LabelConfig {
   defaults?: string[];
 }
 
+export interface RegionColorMap {
+  labelKey: string;
+  default: string;
+  mapping: Record<string, string>;
+}
+
 export interface Config {
   layout?: "horizontal" | "vertical";
   image?: LabelConfig[];
   regions?: RegionLabelConfig[];
+  regionColorMap?: RegionColorMap;
 }
 
 export type DrawingMode = "polygons" | "boxes" | "masks";

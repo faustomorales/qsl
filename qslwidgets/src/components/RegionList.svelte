@@ -8,6 +8,8 @@
     StackContentLayer,
     Config,
     Bitmap,
+    LabelData,
+    RegionColorMap,
   } from "../library/types.js";
   import { createEventDispatcher, tick } from "svelte";
   import {
@@ -52,6 +54,25 @@
     map?: Bitmap;
   } | undefined;
   let suppressClick = false;
+
+  function regionColor(
+    region: { labels?: LabelData },
+    colorMap: RegionColorMap | undefined,
+    fallback: string,
+  ) {
+    if (!colorMap) return fallback;
+
+    const { labelKey, mapping } = colorMap;
+    const values = region.labels && Object.prototype.hasOwnProperty.call(region.labels, labelKey)
+      ? region.labels[labelKey]
+      : [];
+    for (const value of values) {
+      if (Object.prototype.hasOwnProperty.call(mapping, value)) {
+        return mapping[value];
+      }
+    }
+    return colorMap.default;
+  }
 
   function endStroke() {
     stroke = undefined;
@@ -430,20 +451,32 @@
   <div class="inactive">
     {#each labels.masks as region}
       <RegionMask
-        color={region.readonly ? "yellow" : "blue"}
+        color={regionColor(
+          region,
+          config.regionColorMap,
+          region.readonly ? "yellow" : "blue",
+        )}
         bitmap={region.map}
       />
     {/each}
     {#each labels.polygons as region, index}
       <RegionPolygon
-        color={region.readonly ? "yellow" : "blue"}
+        color={regionColor(
+          region,
+          config.regionColorMap,
+          region.readonly ? "yellow" : "blue",
+        )}
         polygon={region}
         on:click={createOnRegionClick(index)}
       />
     {/each}
     {#each labels.boxes as region, index}
       <RegionBox
-        color={region.readonly ? "yellow" : "blue"}
+        color={regionColor(
+          region,
+          config.regionColorMap,
+          region.readonly ? "yellow" : "blue",
+        )}
         box={region}
         on:click={createOnRegionClick(index)}
       />
@@ -454,8 +487,12 @@
       <div />
     {:else if drawing.mode === "polygons"}
       <RegionPolygon
-        color={drawing.active.region.readonly && drawing.active.region.style
-          ? "yellow"
+        color={drawing.active.region.readonly
+          ? regionColor(
+              drawing.active.region,
+              config.regionColorMap,
+              drawing.active.region.style ? "yellow" : "red",
+            )
           : "red"}
         polygon={drawing.active.region}
         candidate={drawing.active.editable && cursor && !stroke
@@ -468,12 +505,19 @@
       />
     {:else if drawing.mode === "boxes"}
       <RegionBox
-        color={"red"}
+        color={drawing.active.region.readonly
+          ? regionColor(drawing.active.region, config.regionColorMap, "red")
+          : "red"}
         box={drawing.active.region}
         candidate={drawing.active.editable ? cursor : undefined}
       />
     {:else if drawing.mode === "masks"}
-      <RegionMask color={"red"} bitmap={drawing.active.region.map} />
+      <RegionMask
+        color={drawing.active.region.readonly
+          ? regionColor(drawing.active.region, config.regionColorMap, "red")
+          : "red"}
+        bitmap={drawing.active.region.map}
+      />
     {/if}
   </div>
   {#if drawing.mode === "masks" && cursor}

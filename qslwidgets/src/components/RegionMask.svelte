@@ -3,13 +3,13 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import type { Bitmap } from "../library/types.js";
-  import { createMaskCanvas, type MaskColor } from "../library/maskCanvas.js";
+  import { createMaskCanvas } from "../library/maskCanvas.js";
   import {
     getInitialMaskEdit,
     subscribeToMaskEdits,
     type MaskBrushArea,
   } from "../library/masking.js";
-  export let bitmap: Bitmap, color: MaskColor;
+  export let bitmap: Bitmap, color: string;
   let container: HTMLDivElement;
   let unsubscribe: (() => void) | undefined;
   let frame: number | undefined;
@@ -17,7 +17,7 @@
   let rendered: {
     bitmap: Bitmap;
     container: HTMLDivElement;
-    tint: MaskColor;
+    tint: string;
     draw: ReturnType<typeof createMaskCanvas>;
   } | undefined;
 
@@ -28,7 +28,7 @@
     flushEdits = undefined;
   }
 
-  function render(map: Bitmap, element: HTMLDivElement, tint: MaskColor) {
+  function render(map: Bitmap, element: HTMLDivElement, tint: string) {
     if (!element) return;
     const initial = getInitialMaskEdit(map);
     const reuse = initial?.previous &&

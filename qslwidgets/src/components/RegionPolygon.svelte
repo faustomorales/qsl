@@ -32,8 +32,8 @@
   style="
     left: {html.left};
     top: {html.top};
-    color: {color};
   "
+  style:color={color}
   on:click
   on:mousemove
 >

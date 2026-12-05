@@ -7,6 +7,7 @@
     Dimensions,
     StackContentLayer,
     Config,
+    Bitmap,
   } from "../library/types.js";
   import { createEventDispatcher } from "svelte";
   import {
@@ -21,6 +22,8 @@
     findMaskByPoint,
     getMaskDimensions,
     getNaturalDimensions,
+    notifyMaskEdit,
+    type MaskBrushArea,
   } from "../library/masking";
   import RegionBox from "./RegionBox.svelte";
   import RegionMask from "./RegionMask.svelte";
@@ -45,6 +48,7 @@
     context: typeof drawingContext;
     erase: boolean;
     previous?: Point;
+    map?: Bitmap;
   } | undefined;
   let suppressClick = false;
 
@@ -68,6 +72,7 @@
   $: checkStroke(drawing, target, drawingContext);
 
   function addStrokePoint(point: Point) {
+    checkStroke(drawing, target, drawingContext);
     if (!stroke) return;
     const previous = stroke.previous;
     const { width, height } = container.getBoundingClientRect();
@@ -94,7 +99,8 @@
             transform?.size ?? getNaturalDimensions(target),
             maxCanvasSize,
           );
-      const map = region ? region.map.copy() : new Mask(undefined, columns, rows);
+      const map = stroke.map ??
+        (region ? region.map.copy() : new Mask(undefined, columns, rows));
       const dx = Math.max(drawing.radius * columns / width, 0.5);
       const dy = Math.max(drawing.radius * rows / height, 0.5);
       const start = previous ?? point;
@@ -105,30 +111,42 @@
           Math.abs(point.y - start.y) * rows / dy,
         )),
       );
+      const areas: MaskBrushArea[] = [];
       for (let step = 1; step <= steps; step++) {
         const x = (start.x + (point.x - start.x) * step / steps) * columns;
         const y = (start.y + (point.y - start.y) * step / steps) * rows;
         const left = Math.max(0, Math.floor(x - dx));
         const top = Math.max(0, Math.floor(y - dy));
+        const width = Math.min(columns, Math.ceil(x + dx)) - left;
+        const height = Math.min(rows, Math.ceil(y + dy)) - top;
+        if (width <= 0 || height <= 0) continue;
+        areas.push({ x: left, y: top, width, height });
         map.fill_inplace(
           left,
           top,
-          Math.ceil(x + dx) - left,
-          Math.ceil(y + dy) - top,
+          width,
+          height,
           stroke.erase ? 0 : 255,
         );
       }
-      drawing = {
-        ...drawing,
-        active: {
-          editable: true,
-          region: {
-            ...region,
-            labels: region?.labels ?? computeDefaultRegionLabels(config),
-            map,
+      if (stroke.map) {
+        if (areas.length) notifyMaskEdit(map, areas, stroke.erase);
+      } else {
+        // The undo snapshot shares the old bitmap. Publish a private copy before
+        // editing it in place for the remainder of this stroke.
+        stroke.map = map;
+        drawing = {
+          ...drawing,
+          active: {
+            editable: true,
+            region: {
+              ...region,
+              labels: region?.labels ?? computeDefaultRegionLabels(config),
+              map,
+            },
           },
-        },
-      };
+        };
+      }
     }
     stroke.drawing = drawing;
     stroke.previous = point;

@@ -13,6 +13,30 @@ import { Image, Mask } from "../../wasmtools/Cargo.toml"
 
 const matchedValue = 255;
 
+export interface MaskBrushArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+type MaskEditListener = (areas: MaskBrushArea[], erase: boolean) => void;
+const maskEditListeners = new WeakMap<Bitmap, Set<MaskEditListener>>();
+
+export function subscribeToMaskEdits(bitmap: Bitmap, listener: MaskEditListener) {
+  let listeners = maskEditListeners.get(bitmap);
+  if (!listeners) {
+    listeners = new Set();
+    maskEditListeners.set(bitmap, listeners);
+  }
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function notifyMaskEdit(bitmap: Bitmap, areas: MaskBrushArea[], erase: boolean) {
+  maskEditListeners.get(bitmap)?.forEach((listener) => listener(areas, erase));
+}
+
 // Taken from https://stackoverflow.com/a/53187807
 const findLastIndex = <T>(
   array: Array<T>,

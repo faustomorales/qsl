@@ -44,14 +44,17 @@ export const labels2string = (labels: { [key: string]: string[] }) => {
 };
 export const epsilon = 1e-4;
 
-export const labels2draft = (labels?: Labels): DraftLabels => {
+export const labels2draft = (
+  labels?: Labels,
+  savedMasks?: DraftLabels["masks"]
+): DraftLabels => {
   return {
     image: copy(labels?.image || {}),
     polygons: copy(labels?.polygons || []),
-    masks: (labels?.masks || []).map((m) => {
+    masks: (labels?.masks || []).map((m, index) => {
       return {
         ...m,
-        map: rle2bmp(m.map),
+        map: savedMasks?.[index].map ?? rle2bmp(m.map),
       };
     }),
     dimensions: labels?.dimensions ? copy(labels.dimensions) : undefined,
@@ -477,11 +480,16 @@ export const createDraftStore = () => {
     undefined,
     deallocateMaps
   );
+  let lastExport: { labels: Labels; source: DraftLabels } | undefined;
   const reset = (
     labels: Labels,
     timestampInfo?: TimestampInfo | TimestampInfoWithMatch
   ) => {
     const initial = get(inner.state);
+    // The save handler feeds the exported labels back into the editor.
+    const savedMasks = lastExport?.labels === labels &&
+      lastExport.source === initial.labels ? initial.labels.masks : undefined;
+    lastExport = undefined;
     if (initial.image) {
       initial.image.free();
     }
@@ -489,7 +497,7 @@ export const createDraftStore = () => {
       ...initial,
       dirty: false,
       image: null,
-      labels: labels2draft(labels),
+      labels: labels2draft(labels, savedMasks),
       timestampInfo,
     });
   };
@@ -498,10 +506,12 @@ export const createDraftStore = () => {
     draft: {
       ...inner.state,
       reset,
-      export: (dimensions?: Dimensions) => ({
-        ...draft2labels(get(inner.state).labels),
-        dimensions,
-      }),
+      export: (dimensions?: Dimensions) => {
+        const source = get(inner.state).labels;
+        const labels = { ...draft2labels(source), dimensions };
+        lastExport = { labels, source };
+        return labels;
+      },
     },
   };
 };

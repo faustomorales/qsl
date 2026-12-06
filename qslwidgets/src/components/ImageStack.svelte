@@ -7,6 +7,8 @@
   import { identityTransform } from "../library/tiles.js";
   export let viewport: TileViewport | undefined = undefined;
   export let retry = 0;
+  export let transform: number[][] | undefined = undefined;
+  export let clipToBounds = false;
   export let stack: ImageStackTarget,
     selected = [0],
     element: HTMLImageElement | undefined = undefined;
@@ -56,7 +58,7 @@
 
 <div
   class="stack-container"
-  class:fixed-grid={!!stack.referenceGrid}
+  class:clip-to-bounds={!!stack.referenceGrid || clipToBounds}
   style:width={`${size?.width ?? 0}px`}
   style:height={`${size?.height ?? 0}px`}
 >
@@ -67,14 +69,14 @@
           class="stack-image selected"
           bind:this={element}
           src={image.target}
-          style:transform={mat2str(image.transform ?? identityTransform)}
+          style:transform={mat2str(transform ?? image.transform ?? identityTransform)}
           alt={image.alt || `image ${imagei}`}
           on:load={() => dispatcher("status", "")}
           on:error={() => dispatcher("status", "The image could not be loaded.")}
         />
       {:else if stack.referenceGrid}
         <TileLayer source={image.target} grid={stack.referenceGrid}
-          transform={image.transform ?? identityTransform} {viewport} {retry}
+          transform={transform ?? image.transform ?? identityTransform} {viewport} {retry}
           on:status />
       {/if}
     {/if}
@@ -102,7 +104,7 @@
   .stack-container {
     position: relative;
   }
-  .fixed-grid { overflow: hidden; }
+  .clip-to-bounds { overflow: hidden; }
   .stack-image {
     position: absolute;
     display: block;

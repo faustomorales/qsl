@@ -13,6 +13,9 @@ The mapping from a layer's own coordinates into the shared coordinate system of 
 **Reference grid**:
 The fixed extent and resolution that define where regions belong on a tiled image or **Image stack**. The grid is shared across layers and viewing zoom levels.
 
+**Alignment correction**:
+A user-defined offset that shifts an image layer in the shared coordinates of its **Image stack**, relative to where its supplied **Layer transform** places it.
+
 **Readonly polygon**:
 A polygon whose points and labels are locked against edits in the labeling interface. The person supplying the polygon can specify its appearance individually.
 

@@ -10,6 +10,7 @@
     images: [
       {
         name: "image3",
+        id: "image3",
         target: "image3.jpg",
         transform: [
           [1, 0, 0],
@@ -18,6 +19,7 @@
       },
       {
         name: "image3-45ccw",
+        id: "image3-45ccw",
         target: "image3.45ccw.jpg",
         alt: "image 3 rotated",
         transform: [

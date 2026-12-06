@@ -46,11 +46,14 @@ export interface MaskLabel<T extends Map> extends BaseRegionLabel {
   map: T;
 }
 
+export type AlignmentCorrection = { dx: number; dy: number };
+
 export interface DraftLabels {
   image: LabelData;
   polygons: PolygonLabel[];
   masks: MaskLabel<Bitmap>[];
   boxes: AlignedBoxLabel[];
+  alignmentCorrections?: Labels["alignmentCorrections"];
   dimensions?: Dimensions;
 }
 
@@ -115,6 +118,7 @@ export type DrawingMode = "polygons" | "boxes" | "masks";
 export type VisitedNodeStatus = "visited" | "matched";
 export type NodeStatus = "unknown" | VisitedNodeStatus;
 export interface Labels {
+  alignmentCorrections?: Record<string, AlignmentCorrection>;
   image?: LabelData;
   polygons?: PolygonLabel[];
   masks?: MaskLabel<RLEMap>[];
@@ -211,6 +215,7 @@ export type ImageStackTarget = {
   referenceGrid?: ReferenceGrid;
   images: {
     name: string;
+    id?: string;
     target: string | WebMercatorSource;
     shortcut?: string;
     metadata?: ArbitraryMetadata;

@@ -16,7 +16,8 @@
     enhancementControls: boolean = true,
     tiled: boolean = false,
     annotationsHidden: boolean = false,
-    annotationItem: unknown = undefined;
+    annotationItem: unknown = undefined,
+    alignLayer = false;
   $: annotationItem, (annotationsHidden = false);
   let main: HTMLDivElement;
   let view: HTMLDivElement;
@@ -27,6 +28,7 @@
   const onAnnotationShortcut = (event: KeyboardEvent) => {
     if (
       !$$slots.regions ||
+      alignLayer ||
       !main ||
       event.defaultPrevented ||
       event.isComposing ||
@@ -391,9 +393,10 @@
     <ClickTarget />
     <div class="main {loadState}" bind:this={main}>
       <slot name="main" viewport={tileViewport} />
-      <div hidden={annotationsHidden}>
+      <div hidden={annotationsHidden && !alignLayer} inert={alignLayer}>
         <slot name="regions" />
       </div>
+      <slot name="alignment" zoom={state.zoom} rotation={state.rotation} />
     </div>
     {#if loadState === "error"}
       <p role="status">Unable to load media.</p>
@@ -410,7 +413,7 @@
         <div class="image">
           <slot name="mini" viewport={tileOverview} />
         </div>
-        <div hidden={annotationsHidden}>
+        <div hidden={annotationsHidden && !alignLayer} inert={alignLayer}>
           <slot name="regions" />
         </div>
         <div class="limits" />
@@ -468,6 +471,7 @@
           <input
             type="checkbox"
             bind:checked={annotationsHidden}
+            disabled={alignLayer}
             aria-keyshortcuts="Shift+H"
           />
           Hide Annotations

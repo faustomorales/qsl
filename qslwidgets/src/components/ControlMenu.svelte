@@ -174,7 +174,7 @@
           on:change={ensureMaskMode}
           min={1}
           max={50}
-          disabled={annotationsHidden ||
+          disabled={disabled || annotationsHidden ||
             (draft.drawing.active && draft.drawing.mode !== "masks")}
           ariaLabel="segmentation mask labeling radius"
         />
@@ -193,7 +193,7 @@
                 label: String(value),
               }))
             )}
-            disabled={annotationsHidden ||
+            disabled={disabled || annotationsHidden ||
               (draft.drawing.active && draft.drawing.mode !== "masks")}
             max={100}
             ariaLabel="segmentation mask flood threshold"
@@ -203,7 +203,7 @@
     </div>
   {/if}
   <slot name="pre-button controls" />
-  <div class="controls">
+  <div class="controls" inert={disabled}>
     <div class="control-group">
       {#if draft.drawing.active}
         <ButtonGroup
@@ -237,7 +237,7 @@
                 ? "Deselect"
                 : "Finish",
               event: "save-region",
-              disabled: annotationsHidden || !valid,
+              disabled: disabled || annotationsHidden || !valid,
               tooltip: valid
                 ? "Finish labeling region"
                 : "Please fill all required fields.",

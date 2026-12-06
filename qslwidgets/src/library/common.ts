@@ -59,6 +59,9 @@ export const labels2draft = (
     }),
     dimensions: labels?.dimensions ? copy(labels.dimensions) : undefined,
     boxes: copy(labels?.boxes || []),
+    ...(labels?.alignmentCorrections && {
+      alignmentCorrections: copy(labels.alignmentCorrections),
+    }),
   };
 };
 

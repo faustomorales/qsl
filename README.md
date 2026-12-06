@@ -166,6 +166,17 @@ qsl.MediaLabeler(**params)
 
 ### Stacked Image
 
+To enable **Edit alignment** for a layer, give it a nonempty string `id` that
+is unique within the stack. Select the layer, enter alignment mode, and drag the
+image against the fixed regions. **Done** adds the change to the label draft,
+and **Save** persists it. **Reset alignment** restores the supplied alignment
+when confirmed with **Done**.
+
+Saved offsets are measured in stack pixels. For example,
+`"alignmentCorrections": {"image3.45ccw.jpg": {"dx": 12, "dy": -4}}` moves the layer
+right 12 pixels and up 4 pixels. Keep layer IDs stable when changing display
+names or layer order.
+
 ```python
 params = dict(
     items=[
@@ -175,6 +186,7 @@ params = dict(
                 "images": [
                     {
                         "name": image["name"],
+                        "id": image["name"],
                         "shortcut": str(index + 1),
                         "target": image["filepath"],
                         "transform": cv2.getRotationMatrix2D(

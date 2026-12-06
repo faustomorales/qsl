@@ -36,7 +36,8 @@
     config: Config,
     drawing: DrawingState,
     cursor: Point | undefined = undefined,
-    target: HTMLImageElement | HTMLVideoElement,
+    target: HTMLImageElement | HTMLVideoElement | undefined,
+    size: Dimensions | undefined = undefined,
     drawingSurface: object | undefined = undefined,
     image: ImageData | null = null,
     transform: { size: Dimensions; layer: StackContentLayer } | undefined =
@@ -49,7 +50,7 @@
   $: strokeSurface = drawingSurface ?? target;
   let stroke: {
     drawing: DrawingState;
-    surface: object;
+    surface: object | undefined;
     context: typeof drawingContext;
     erase: boolean;
     previous?: Point;
@@ -82,7 +83,7 @@
 
   function checkStroke(
     state: DrawingState,
-    surface: object,
+    surface: object | undefined,
     context: string | undefined,
   ) {
     if (
@@ -120,7 +121,7 @@
       const { width: columns, height: rows } = region
         ? region.map.dimensions()
         : getMaskDimensions(
-            transform?.size ?? getNaturalDimensions(target),
+            size ?? transform?.size ?? getNaturalDimensions(target!),
             maxCanvasSize,
           );
       const map = stroke.map ??
@@ -290,7 +291,7 @@
     if (drawing.mode !== "masks") return;
 
     dispatcher("change");
-    if (erase || drawing.threshold < 0) {
+    if (erase || drawing.threshold < 0 || !target) {
       // A single dab uses the same bounds and incremental rendering as a stroke.
       stroke = { drawing, surface: strokeSurface, context: drawingContext, erase };
       addStrokePoint(point);

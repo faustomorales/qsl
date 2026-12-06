@@ -185,14 +185,36 @@ export type Line = {
   }[];
 };
 
+export type ReferenceGrid = Dimensions & {
+  bounds: [number, number, number, number];
+};
+
+export type WebMercatorSource = {
+  type: "web-mercator";
+  url: string;
+  tileSize: number;
+  minZoom: number;
+  maxZoom: number;
+};
+
+export type TiledImageTarget = WebMercatorSource & { referenceGrid: ReferenceGrid };
+export type ImageTarget = string | TiledImageTarget;
+
+export type TileViewport = {
+  min: Point;
+  max: Point;
+  scale: number;
+};
+
 export type ImageStackTarget = {
+  referenceGrid?: ReferenceGrid;
   images: {
     name: string;
-    target: string;
+    target: string | WebMercatorSource;
     shortcut?: string;
     metadata?: ArbitraryMetadata;
     alt?: string;
-    transform: number[][];
+    transform?: number[][];
   }[];
 };
 
@@ -417,7 +439,7 @@ type VideoSegmentPairingWidgetState = BaseWidgetState<
   VideoSegmentTarget
 >;
 
-type ImageWidgetState = BaseWidgetState<"image", Labels, string>;
+type ImageWidgetState = BaseWidgetState<"image", Labels, ImageTarget>;
 type VideoWidgetState = BaseWidgetState<"video", TimestampedLabel[], string>;
 type TimeVideoState = BaseWidgetState<"time-series", Labels, TimeSeriesTarget>;
 type ImageStackWidgetState = BaseWidgetState<

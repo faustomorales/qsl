@@ -7,6 +7,12 @@ QSL supports labeling images and video frames with regions.
 **Image stack**:
 A set of images aligned in a shared coordinate system. Regions belong to the stack and can be viewed over any of its images.
 
+**Layer transform**:
+The mapping from a layer's own coordinates into the shared coordinate system of an **Image stack**. It can account for alignment differences between layers that cover the same area.
+
+**Reference grid**:
+The fixed extent and resolution that define where regions belong on a tiled image or **Image stack**. The grid is shared across layers and viewing zoom levels.
+
 **Readonly polygon**:
 A polygon whose points and labels are locked against edits in the labeling interface. The person supplying the polygon can specify its appearance individually.
 

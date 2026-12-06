@@ -19,6 +19,7 @@
   import RegionList from "./RegionList.svelte";
   import Metadata from "./Metadata.svelte";
   import ImageStack from "./ImageStack.svelte";
+  import { identityTransform } from "../library/tiles.js";
   export let target: ImageStackTarget | undefined,
     config: Config,
     labels: Labels,
@@ -33,6 +34,19 @@
   const dispatcher = createEventDispatcher();
   let annotationsHidden = false;
   let image: HTMLImageElement;
+  let tileStatus = "";
+  let retry = 0;
+  $: selectedSource = target?.images[selected[0]]?.target;
+  $: tiledLayer = typeof selectedSource === "object";
+  $: size = target?.referenceGrid ?? $loadState?.mediaState?.states[0]?.size;
+  $: mediaLoadState = transitioning ? "loading" : target?.referenceGrid ? "loaded" : $loadState?.loadState ?? "empty";
+  $: layer = target?.referenceGrid
+    ? {
+        size: target.referenceGrid,
+        transform: target.images[selected[0]]?.transform ?? identityTransform,
+      }
+    : $loadState?.mediaState?.states[0]?.layers[selected[0]];
+  $: selectedSource, (tileStatus = "");
   // Flood fill samples the selected image, so its cache stays outside draft history.
   let floodImage: ImageData | null = null;
   let cursor: Point | undefined = undefined;
@@ -44,7 +58,7 @@
   onDestroy(invalidateImage);
   $: target, labels, draft.reset(labels);
   $: ({ state: loadState, callbacks: loadCallbacks } = createContentLoader({
-    targets: [target && "image stack"],
+    targets: [target && !target.referenceGrid ? "image stack" : undefined],
     load: async (event: { detail: StackContentState }) => event.detail,
   }));
   let layout: "horizontal" | "vertical";
@@ -53,7 +67,6 @@
   let { enhancements } = getStores();
   $: $enhancements, selected, invalidateImage();
   $: {
-    const size = $loadState.mediaState?.states[0]?.size;
     layout =
       config.layout ??
       (size && size.width <= size.height ? "horizontal" : "vertical");
@@ -66,9 +79,10 @@
       <MediaViewer
         bind:annotationsHidden
         annotationItem={itemIndex ?? target}
-        size={$loadState.mediaState?.states[0].size}
+        {size}
+        tiled={!!target.referenceGrid}
         {viewHeight}
-        loadState={transitioning ? "loading" : $loadState.loadState}
+        loadState={mediaLoadState}
       >
         <ImageStack
           slot="main"
@@ -76,24 +90,34 @@
           bind:element={image}
           on:load={loadCallbacks[0].load}
           on:error={loadCallbacks[0].error}
+          on:status={(event) => (tileStatus = event.detail)}
+          let:viewport
+          {viewport}
           {selected}
+          {retry}
         />
-        <ImageStack slot="mini" stack={target} {selected} />
+        <ImageStack slot="mini" stack={target} let:viewport {viewport} {selected} {retry} />
+        <svelte:fragment slot="media-status">
+          {#if target.referenceGrid && tileStatus}
+            <div role="status">
+              {tileStatus}
+              {#if tiledLayer}
+                <button type="button" on:click={() => (retry += 1)}>Retry tiles</button>
+              {/if}
+            </div>
+          {/if}
+        </svelte:fragment>
         <RegionList
           slot="regions"
-          target={image}
+          target={tiledLayer ? undefined : image}
+          {size}
           drawingSurface={target}
           drawingContext={`${itemIndex}:${annotationsHidden}`}
           on:change={draft.snapshot}
           on:strokeStart={() => draft.snapshot(true)}
           {maxCanvasSize}
           {config}
-          transform={$loadState.mediaState
-            ? {
-                size: $loadState.mediaState.states[0].size,
-                layer: $loadState.mediaState.states[0].layers[selected[0]],
-              }
-            : undefined}
+          transform={size && layer ? { size, layer } : undefined}
           bind:image={floodImage}
           bind:drawing={$draft.drawing}
           bind:labels={$draft.labels}
@@ -107,6 +131,7 @@
   <svelte:fragment slot="control">
     <ControlMenu
       {annotationsHidden}
+      floodFill={!tiledLayer}
       bind:config
       bind:draft={$draft}
       on:change={draft.snapshot}
@@ -119,11 +144,11 @@
       on:undo={() => history.undo()}
       {layout}
       on:save={() => {
-        labels = draft.export($loadState.mediaState?.states[0].size);
+        labels = draft.export(size && { width: size.width, height: size.height });
         dispatcher("save");
       }}
       on:reset={() => draft.reset(labels)}
-      disabled={transitioning || $loadState.loadState === "loading"}
+      disabled={mediaLoadState === "loading"}
       {editableConfig}
       {navigation}
       actions={{ ...actions, undo: $history > 0 }}

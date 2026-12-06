@@ -11,6 +11,7 @@
     min: number,
     max: number,
     step: number = 0.1,
+    precise: boolean = false,
     disabled: boolean | undefined,
     ariaLabel: string = "",
     marks: RangeSliderMark[] = [];
@@ -25,6 +26,7 @@
         max,
       },
       step,
+      format: precise ? { to: String, from: Number } : undefined,
       pips: {
         mode: "values",
         filter: (value: number) =>

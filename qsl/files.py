@@ -162,6 +162,70 @@ def get_relpath(filepath, directory):
     return relpath
 
 
+WEB_MERCATOR_LIMIT = 20037508.342789244
+
+
+def is_tile_source(target):
+    """Recognize a structured Web Mercator image source."""
+    return isinstance(target, dict) and target.get("type") == "web-mercator"
+
+
+def validate_reference_grid(grid):
+    """Validate the extent (west, south, east, north) and pixel dimensions."""
+    if not isinstance(grid, dict):
+        raise ValueError("A tiled image or stack needs a referenceGrid.")
+    bounds = grid.get("bounds")
+    if (
+        not isinstance(bounds, (list, tuple))
+        or len(bounds) != 4
+        or not all(
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and abs(value) <= WEB_MERCATOR_LIMIT
+            for value in bounds
+        )
+        or not (bounds[0] < bounds[2] and bounds[1] < bounds[3])
+        or any(
+            not isinstance(grid.get(axis), int)
+            or isinstance(grid[axis], bool)
+            or grid[axis] <= 0
+            for axis in ("width", "height")
+        )
+    ):
+        raise ValueError("Invalid Web Mercator referenceGrid bounds or dimensions.")
+
+
+def validate_tile_source(source):
+    """Check the URL template and the advertised tile pyramid."""
+    url = source.get("url")
+    if (
+        not isinstance(url, str)
+        or not url.startswith(("http://", "https://", "s3://"))
+        or not up.urlsplit(url).netloc
+    ):
+        raise ValueError("A tile source needs an HTTP(S) or S3 URL template.")
+    # Check the full template before it can be registered with the proxy.
+    placeholders = ("{z}", "{x}", "{y}")
+    remainder = url
+    for placeholder in placeholders:
+        remainder = remainder.replace(placeholder, "")
+    if not all(placeholder in url for placeholder in placeholders) or (
+        "{" in remainder or "}" in remainder
+    ):
+        raise ValueError("A tile source URL must contain {z}, {x}, and {y}.")
+    minimum, maximum = source.get("minZoom"), source.get("maxZoom")
+    tile_size = source.get("tileSize")
+    if (
+        not all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in (minimum, maximum, tile_size)
+        )
+        or not 0 <= minimum <= maximum <= 30
+        or tile_size <= 0
+    ):
+        raise ValueError("Invalid tileSize or minZoom/maxZoom.")
+
+
 def build_url(
     target: typing.Union[str, "np.ndarray"],
     base: dict,

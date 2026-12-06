@@ -39,18 +39,23 @@
   };
   $: $message, message2toast();
   $: urlStrings = (($urls || []) as any[]).filter((u) => typeof u === "string");
-  $: urlObjects = (($urls || []) as any[]).filter((u) => typeof u === "object");
+  $: urlObjects = (($urls || []) as any[]).filter((u) => u && typeof u === "object");
+  $: firstTarget = $urls?.[0];
+  $: imageTarget = typeof firstTarget === "string" ||
+    (firstTarget && "type" in firstTarget && firstTarget.type === "web-mercator")
+    ? firstTarget
+    : undefined;
 </script>
 
 <Labeler progress={$progress} mode={$mode} {stores}>
-  {#if $viewState && $urls && $type && $labels}
+  {#if $viewState && $urls && $type && $labels && $states && $buttons && $config}
     {#if $viewState == "labeling" || $viewState == "transitioning"}
       {#if $urls.length == 1}
-        {#if $type === "image" && !Array.isArray($labels)}
+        {#if $type === "image" && imageTarget && !Array.isArray($labels)}
           <ImageLabeler
             itemIndex={$idx}
             transitioning={$viewState === "transitioning"}
-            target={urlStrings[0]}
+            target={imageTarget}
             viewHeight={$viewHeight}
             bind:config={$config}
             bind:labels={$labels}
@@ -66,7 +71,7 @@
             on:save={createAction("save")}
             on:showIndex={createAction("index")}
           />
-        {:else if $type === "image-stack" && !Array.isArray($labels)}
+        {:else if $type === "image-stack" && !Array.isArray($labels) && Array.isArray(urlObjects[0]?.images)}
           <ImageStackLabeler
             itemIndex={$idx}
             transitioning={$viewState === "transitioning"}

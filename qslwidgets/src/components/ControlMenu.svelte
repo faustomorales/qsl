@@ -24,7 +24,8 @@
     disableRegions: boolean = false,
     annotationsHidden: boolean = false,
     configShortcuts: { [key: string]: string } | undefined = undefined,
-    regions: boolean = true;
+    regions: boolean = true,
+    floodFill: boolean = true;
   const dispatcher = createEventDispatcher();
   $: action = (event: { detail: { name: string } }) => {
     const { name } = event.detail;
@@ -178,25 +179,27 @@
           ariaLabel="segmentation mask labeling radius"
         />
       </div>
-      <div class="flood-threshold">
-        <RangeSlider
-          name="Flood Fill"
-          bind:value={draft.drawing.threshold}
-          on:change={ensureMaskMode}
-          min={-1}
-          step={1}
-          marks={[{ value: -1, label: "Off" }].concat(
-            [20, 40, 60, 80, 100].map((value) => ({
-              value,
-              label: String(value),
-            }))
-          )}
-          disabled={annotationsHidden ||
-            (draft.drawing.active && draft.drawing.mode !== "masks")}
-          max={100}
-          ariaLabel="segmentation mask flood threshold"
-        />
-      </div>
+      {#if floodFill}
+        <div class="flood-threshold">
+          <RangeSlider
+            name="Flood Fill"
+            bind:value={draft.drawing.threshold}
+            on:change={ensureMaskMode}
+            min={-1}
+            step={1}
+            marks={[{ value: -1, label: "Off" }].concat(
+              [20, 40, 60, 80, 100].map((value) => ({
+                value,
+                label: String(value),
+              }))
+            )}
+            disabled={annotationsHidden ||
+              (draft.drawing.active && draft.drawing.mode !== "masks")}
+            max={100}
+            ariaLabel="segmentation mask flood threshold"
+          />
+        </div>
+      {/if}
     </div>
   {/if}
   <slot name="pre-button controls" />

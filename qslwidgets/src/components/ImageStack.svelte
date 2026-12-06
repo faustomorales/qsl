@@ -1,8 +1,12 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
-  import type { ImageStackTarget, StackContentState } from "../library/types.js";
+  import type { ImageStackTarget, StackContentState, TileViewport } from "../library/types.js";
   import { project, mat2str } from "../library/geometry.js";
   import { createContentLoader } from "../library/common.js";
+  import TileLayer from "./TileLayer.svelte";
+  import { identityTransform } from "../library/tiles.js";
+  export let viewport: TileViewport | undefined = undefined;
+  export let retry = 0;
   export let stack: ImageStackTarget,
     selected = [0],
     element: HTMLImageElement | undefined = undefined;
@@ -13,7 +17,7 @@
     state: loadState,
     promise: loadPromise,
   } = createContentLoader({
-    targets: stack.images,
+    targets: stack.referenceGrid ? [] : stack.images,
     load: async (event, image) => {
       const target = event.currentTarget as HTMLImageElement;
       return {
@@ -23,7 +27,7 @@
           { x: target.naturalWidth, y: target.naturalHeight },
           { x: 0, y: target.naturalHeight },
         ]
-          .map((point) => project(image!.transform, point))
+          .map((point) => project(image!.transform ?? identityTransform, point))
           .reduce(
             (size, point) => ({
               width: Math.max(size.width, point.x),
@@ -31,67 +35,74 @@
             }),
             { width: 0, height: 0 }
           ),
-        transform: image!.transform,
+        transform: image!.transform ?? identityTransform,
       };
     },
   }));
-  let state: undefined | StackContentState = undefined;
-  const load = () => {
-    if ($loadState.mediaState) {
-      state = {
-        size: $loadState.mediaState.states.reduce(
-          (prev, { size }) => ({
-            width: Math.max(prev.width, size.width),
-            height: Math.max(prev.height, size.height),
-          }),
-          { width: 0, height: 9 }
-        ),
-        layers: $loadState.mediaState.states,
-      };
-    } else {
-      state = undefined;
-    }
-    dispatcher("load", state);
-  };
-  $: loadPromise.then(load);
+  $: layers = $loadState?.mediaState?.states;
+  $: size = stack.referenceGrid ?? layers?.reduce(
+    (prev, { size }) => ({
+      width: Math.max(prev.width, size.width),
+      height: Math.max(prev.height, size.height),
+    }),
+    { width: 0, height: 9 },
+  );
+  $: if (!stack.referenceGrid && layers && size) {
+    const content: StackContentState = { size, layers };
+    dispatcher("load", content);
+  }
+  $: if ($loadState?.loadState === "error") dispatcher("error");
 </script>
 
 <div
   class="stack-container"
-  style={`width: ${state ? state.size.width : 0}px; height: ${
-    state ? state.size.height : 0
-  }px`}
+  class:fixed-grid={!!stack.referenceGrid}
+  style:width={`${size?.width ?? 0}px`}
+  style:height={`${size?.height ?? 0}px`}
 >
   {#each stack.images as image, imagei}
     {#if imagei == selected[0]}
-      <img
-        class={`stack-image selected`}
-        bind:this={element}
-        src={image.target}
-        style={`transform: ${mat2str(image.transform)}`}
-        alt={image.alt || `image ${imagei}`}
-      />
+      {#if typeof image.target === "string"}
+        <img
+          class="stack-image selected"
+          bind:this={element}
+          src={image.target}
+          style:transform={mat2str(image.transform ?? identityTransform)}
+          alt={image.alt || `image ${imagei}`}
+          on:load={() => dispatcher("status", "")}
+          on:error={() => dispatcher("status", "The image could not be loaded.")}
+        />
+      {:else if stack.referenceGrid}
+        <TileLayer source={image.target} grid={stack.referenceGrid}
+          transform={image.transform ?? identityTransform} {viewport} {retry}
+          on:status />
+      {/if}
     {/if}
   {/each}
   <!-- A reused image with the same src does not fire another load event, so key
        by the promise to create fresh img elements for each stack load. -->
-  {#key loadPromise}
-    {#each stack.images as image, imagei}
-      <img
-        class={`stack-image unselected`}
-        src={image.target}
-        on:load={loadCallbacks[imagei].load}
-        on:error={loadCallbacks[imagei].error}
-        alt={`hidden placeholder image for background loading`}
-      />
-    {/each}
-  {/key}
+  {#if !stack.referenceGrid}
+    {#key loadPromise}
+      {#each stack.images as image, imagei}
+        {#if typeof image.target === "string"}
+          <img
+            class="stack-image unselected"
+            src={image.target}
+            on:load={loadCallbacks[imagei].load}
+            on:error={loadCallbacks[imagei].error}
+            alt="Hidden placeholder for background loading"
+          />
+        {/if}
+      {/each}
+    {/key}
+  {/if}
 </div>
 
 <style>
   .stack-container {
     position: relative;
   }
+  .fixed-grid { overflow: hidden; }
   .stack-image {
     position: absolute;
     display: block;

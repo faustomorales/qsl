@@ -243,7 +243,7 @@ the same draft on the new image. Flood fill samples the currently selected image
     - Each mapped value and the default is a CSS color. It tints masks and colors the outlines and label text of polygons and boxes. Active editable regions use red. An explicit readonly polygon `style` takes precedence for the colors it specifies.
 - `items` [required]: A list of items to label, each of which have the following properties.
   - `jsonpath`: The location in which to save labels. If neither this property nor the top-level `jsonpath` parameters are set, you must get the labels from `labeler.items`.
-  - `type` [optional, default=`image`]: The type of the labeling target. The options are `image`, `video`, and `time-series`.
+  - `type` [optional, default=`image`]: The type of the labeling target. Options include `image`, `image-stack`, `video`, and `time-series`.
   - `metadata`: Arbitrary metadata about the target that will be shown alongside the media and in the media index. Provided as an object of string keys and values (non-string values are not supported).
   - `target` [optional]: The content to actually label. The permitted types depend on the `type` of the target.
     - If `type` is `video`, `target` can be:
@@ -253,6 +253,8 @@ the same draft on the new image. Flood fill samples the currently selected image
       - A string representing a base64-encoded file (e.g., `data:image/png;charset=utf-8;base64,...`)
     - If `type` is `image`, `target` can be any of the image types (filepath, URL, base64-encoded file). In addition it can also be:
       - A `numpy` array with shape `(height, width, 3)`. The final axis should be color in BGR order (i.e., OpenCV order).
+      - A [Web Mercator tile source](#web-mercator-tile-sources).
+    - An `image-stack` can include ordinary images and [Web Mercator tile sources](#web-mercator-tile-sources).
     - If `type` is `time-series`, the only permitted type is an object with the following keys:
       - `plots` [required]: A list of objects representing plots, each of which has the following properties:
         - `x` [required]: An object with properties:
@@ -301,6 +303,45 @@ the same draft on the new image. Flood fill samples the currently selected image
 ### Command Line Application
 
 You can launch the same labeling interface from the command line using `qsl label <project-json-file> <...files>`. If the project file does not exist, it will be created. The files you provide will be added. If the project file already exists, files that aren't already on the list will be added. You can edit the project file to modify the settings that cannot be changed from within the UI (i.e., `allowConfigChange`, `maxCanvasSize`, `maxViewHeight`, `mode`, and `batchSize`).
+
+
+## Web Mercator tile sources
+
+Use a raster XYZ URL template to fetch tiles as the user pans or zooms. Each item declares a `referenceGrid` with EPSG:3857 bounds in meters, ordered west, south, east, north, and a width and height in reference pixels. The reference grid sets the extent and dimensions of saved regions.
+
+```python
+tiles = {
+    "type": "web-mercator",
+    "url": "https://imagery.example.com/{z}/{x}/{y}.png",
+    "tileSize": 256,
+    "minZoom": 0,
+    "maxZoom": 19,
+}
+grid = {
+    "bounds": [-8238000, 4969000, -8236000, 4971000],
+    "width": 1024,
+    "height": 1024,
+}
+image = {"type": "image", "target": {**tiles, "referenceGrid": grid}}
+stack = {
+    "type": "image-stack",
+    "target": {
+        "referenceGrid": grid,
+        "images": [
+            {"name": "Basemap", "target": tiles},
+            {
+                "name": "Survey image",
+                "target": "survey.png",
+                "transform": [[1, 0, 12], [0, 1, -8]],
+            },
+        ],
+    },
+}
+```
+
+Stack transforms map layer pixels into grid pixels and default to identity. For tiled layers, the untransformed image uses the grid's northwest corner as its origin. A tiled layer can also supply a transform to correct its alignment. Tiled items open individually when ordinary image batching is enabled.
+
+Both the standalone app and Jupyter widget can load browser-accessible HTTP(S) tiles. Tile servers on a different origin must allow cross-origin requests. For private tiles in the standalone app, install the S3 dependencies (`boto3` and `botocore`), configure AWS credentials for the Python process, and use a template such as `s3://my-bucket/tiles/{z}/{x}/{y}.png`. QSL serves those tiles through its local app. A 404 appears as blank imagery. Other request failures can be retried from the viewer. Flood fill is available on ordinary image layers.
 
 ## Development
 Run `mise install` to install the development tools, including Rust with its WebAssembly target. If mise is not activated in your shell, prefix the commands below with `mise exec --`.

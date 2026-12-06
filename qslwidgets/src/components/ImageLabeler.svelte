@@ -7,6 +7,7 @@
     Point,
     WidgetActions,
     ArbitraryMetadata,
+    ImageTarget,
   } from "../library/types.js";
   import { createContentLoader, createDraftStore } from "../library/common.js";
   import LabelerLayout from "./LabelerLayout.svelte";
@@ -14,7 +15,8 @@
   import MediaViewer from "./MediaViewer.svelte";
   import RegionList from "./RegionList.svelte";
   import Metadata from "./Metadata.svelte";
-  export let target: string | undefined,
+  import TileLayer from "./TileLayer.svelte";
+  export let target: ImageTarget | undefined,
     config: Config,
     labels: Labels,
     metadata: ArbitraryMetadata = {},
@@ -28,6 +30,11 @@
   const dispatcher = createEventDispatcher();
   let annotationsHidden = false;
   let image: HTMLImageElement;
+  let tileStatus = "";
+  let retry = 0;
+  $: source = typeof target === "object" ? target : undefined;
+  $: size = source?.referenceGrid ?? $loadState?.mediaState?.states[0]?.size;
+  $: mediaLoadState = transitioning ? "loading" : source ? "loaded" : $loadState?.loadState ?? "empty";
   let cursor: Point | undefined = undefined;
   let { draft, history } = createDraftStore();
   const invalidateImage = () => {
@@ -41,7 +48,7 @@
   $: $enhancements, invalidateImage();
   $: target, labels, draft.reset(labels);
   $: ({ callbacks: loadCallbacks, state: loadState } = createContentLoader({
-    targets: [target],
+    targets: [typeof target === "string" ? target : undefined],
     load: async (event: { currentTarget: HTMLElement }) => {
       const target = event.currentTarget as HTMLImageElement;
       return {
@@ -54,7 +61,6 @@
   }));
   let layout: "horizontal" | "vertical";
   $: {
-    const size = $loadState.mediaState?.states[0]?.size;
     layout =
       config.layout ??
       (size && size.width <= size.height ? "horizontal" : "vertical");
@@ -67,22 +73,53 @@
       <MediaViewer
         bind:annotationsHidden
         annotationItem={itemIndex ?? target}
-        size={$loadState.mediaState?.states[0].size}
+        {size}
+        tiled={!!source}
         {viewHeight}
-        loadState={transitioning ? "loading" : $loadState.loadState}
+        loadState={mediaLoadState}
       >
-        <img
-          slot="main"
-          src={target}
-          alt="labeling target image: {target}"
-          on:load={loadCallbacks[0].load}
-          on:error={loadCallbacks[0].error}
-          bind:this={image}
-        />
-        <img slot="mini" src={target} alt="minimap for {target}" />
+        <svelte:fragment slot="main" let:viewport>
+          {#if source}
+            <div
+              class="tile-surface"
+              style:width={`${source.referenceGrid.width}px`}
+              style:height={`${source.referenceGrid.height}px`}
+            >
+              <TileLayer {source} grid={source.referenceGrid} {viewport} {retry}
+                on:status={(event) => (tileStatus = event.detail)} />
+            </div>
+          {:else if typeof target === "string"}
+            <img src={target} alt="labeling target image: {target}"
+              on:load={loadCallbacks[0].load} on:error={loadCallbacks[0].error}
+              bind:this={image} />
+          {/if}
+        </svelte:fragment>
+        <svelte:fragment slot="mini" let:viewport>
+          {#if source}
+            <div
+              class="tile-surface"
+              style:width={`${source.referenceGrid.width}px`}
+              style:height={`${source.referenceGrid.height}px`}
+            >
+              <TileLayer {source} grid={source.referenceGrid} {viewport} {retry} />
+            </div>
+          {:else if typeof target === "string"}
+            <img src={target} alt="minimap for {target}" />
+          {/if}
+        </svelte:fragment>
+        <svelte:fragment slot="media-status">
+          {#if source && tileStatus}
+            <div role="status">
+              {tileStatus}
+              <button type="button" on:click={() => (retry += 1)}>Retry tiles</button>
+            </div>
+          {/if}
+        </svelte:fragment>
         <RegionList
           slot="regions"
-          target={image}
+          target={source ? undefined : image}
+          drawingSurface={source}
+          {size}
           drawingContext={`${itemIndex}:${target}:${annotationsHidden}`}
           on:change={draft.snapshot}
           on:strokeStart={() => draft.snapshot(true)}
@@ -101,6 +138,7 @@
   <svelte:fragment slot="control">
     <ControlMenu
       {annotationsHidden}
+      floodFill={!source}
       bind:config
       bind:draft={$draft}
       on:change={draft.snapshot}
@@ -113,14 +151,21 @@
       on:undo={() => history.undo()}
       {layout}
       on:save={() => {
-        labels = draft.export($loadState.mediaState?.states[0].size);
+        labels = draft.export(size && { width: size.width, height: size.height });
         dispatcher("save");
       }}
       on:reset={() => draft.reset(labels)}
-      disabled={transitioning || $loadState.loadState === "loading"}
+      disabled={mediaLoadState === "loading"}
       {editableConfig}
       {navigation}
       actions={{ ...actions, undo: $history > 0 }}
     />
   </svelte:fragment>
 </LabelerLayout>
+
+<style>
+  .tile-surface {
+    position: relative;
+    overflow: hidden;
+  }
+</style>

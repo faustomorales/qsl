@@ -18,7 +18,7 @@ Target = typing.TypedDict(
     "Target",
     {
         "idx": int,
-        "target": typing.Union[str, "np.ndarray"],
+        "target": typing.Union[str, dict, "np.ndarray"],
         "type": typing.Literal["video", "image"],
         "metadata": dict,
         "visible": bool,
@@ -259,6 +259,7 @@ class BaseMediaLabeler:
         self.maxViewHeight = maxViewHeight
         self.advanceOnSave = advanceOnSave
         self._targets: typing.List[Target] = []
+        self.urls: typing.List[typing.Any]
         self._allowConfigChange = allowConfigChange
         self.config = config or {"image": [], "regions": []}
         self.items = items
@@ -471,45 +472,45 @@ class BaseMediaLabeler:
             self.idx = self.sortedIdxs[next_sidx]
         self.update(True)
 
+    @staticmethod
+    def is_batchable_image(item):
+        """Return whether an item can appear in the batch image view."""
+        return item.get("type", "image") == "image" and not files.is_tile_source(
+            item.get("target")
+        )
+
     def prev(self):
         sidx = self.sortedIdxs.index(self.idx)
         if sidx > 0:
-            includes_nonimage = False
             for count, sidx in enumerate(
                 range(sidx - 1, max(0, sidx - self.batchSize) - 1, -1)
             ):
-                includes_nonimage = (
-                    includes_nonimage
-                    or self.items[self.sortedIdxs[sidx]].get("type", "image") != "image"
-                )
-                if count == 0 or not includes_nonimage:
-                    # We can always include at least one.
-                    continue
-                # We've hit a video in a batch. Do not allow this.
-                sidx = sidx + 1
-                break
+                if not self.is_batchable_image(self.items[self.sortedIdxs[sidx]]):
+                    # A single-view item ends the search for a preceding batch.
+                    if count:
+                        sidx += 1
+                    break
             self.idx = self.sortedIdxs[sidx]
         self.update(True)
 
     @property
     def idxs(self):
-        includes_nonimage = False
+        includes_single_item = False
         sidx_initial = self.sortedIdxs.index(self.idx)
         for count, sidx in enumerate(
             range(sidx_initial, min(sidx_initial + self.batchSize, len(self.items)))
         ):
-            includes_nonimage = (
-                includes_nonimage
-                or self.items[self.sortedIdxs[sidx]].get("type", "image") != "image"
+            includes_single_item = includes_single_item or not self.is_batchable_image(
+                self.items[self.sortedIdxs[sidx]]
             )
             if count == 0:
                 # We can always include at least one.
                 yield self.sortedIdxs[sidx]
-            elif not includes_nonimage:
+            elif not includes_single_item:
                 # We can include an arbitrary number of non-videos.
                 yield self.sortedIdxs[sidx]
             else:
-                # We've hit a video in a batch. Do not allow this.
+                # This item requires its own labeling view.
                 break
 
     @property
@@ -547,7 +548,10 @@ class BaseMediaLabeler:
             if target["visible"] and target["selected"]:
                 item["labels"] = self.labels
                 item["ignore"] = False
-                if item.get("type", "image") != "video":
+                # A single item stays visible when saving in place.
+                if item.get("type", "image") != "video" and (
+                    self.advanceOnSave or len(self.targets) > 1
+                ):
                     target["visible"] = False
                 jsonpath = item.get("jsonpath")
                 if jsonpath:
@@ -649,7 +653,7 @@ class BaseMediaLabeler:
             preload = []
             for iIdx in self.sortedIdxs[sIdx + 1 :]:
                 preloadCandidate = self.items[iIdx]
-                if preloadCandidate.get("type", "image") != "image":
+                if not self.is_batchable_image(preloadCandidate):
                     continue
                 preloadUrl = files.build_url(
                     preloadCandidate.get("target"),
@@ -684,6 +688,25 @@ class BaseMediaLabeler:
                 ]
             )
             / len(self.items)
+        )
+
+    def resolve_tile_source(self, source):
+        """Resolve a browser-accessible tile source."""
+        files.validate_tile_source(source)
+        if source["url"].startswith("s3://"):
+            raise ValueError("Private S3 tile sources require the standalone app.")
+        return source
+
+    def resolve_image_source(self, target, reference_grid=None):
+        """Resolve either an ordinary image or a tile source for the viewer."""
+        if files.is_tile_source(target):
+            files.validate_reference_grid(reference_grid)
+            return self.resolve_tile_source(target)
+        return files.build_url(
+            target=target,
+            base=self.base,
+            get_tempdir=self.get_temporary_directory,
+            basePath=self.basePath,
         )
 
     def set_urls_and_type(self):
@@ -727,31 +750,36 @@ class BaseMediaLabeler:
                 ]
 
             elif self.type in ["image-group", "image-stack"]:
-                target = self.targets[0]["target"]
+                target = typing.cast(dict, self.targets[0]["target"])
+                if self.type == "image-stack" and "referenceGrid" in target:
+                    files.validate_reference_grid(target["referenceGrid"])
                 self.urls = [
                     {
                         **target,
                         "images": [
                             {
                                 **image,
-                                "target": files.build_url(
+                                "target": self.resolve_image_source(
                                     image.get("target"),
-                                    base=self.base,
-                                    get_tempdir=self.get_temporary_directory,
-                                    basePath=self.basePath,
+                                    (
+                                        target.get("referenceGrid")
+                                        if self.type == "image-stack"
+                                        else None
+                                    ),
                                 ),
                             }
-                            for image in target.get("images")
+                            for image in target["images"]
                         ],
                     }
                 ]
+            elif self.type == "image" and files.is_tile_source(
+                self.targets[0].get("target")
+            ):
+                source = typing.cast(dict, self.targets[0]["target"])
+                self.urls = [
+                    self.resolve_image_source(source, source.get("referenceGrid"))
+                ]
             else:
                 self.urls = [
-                    files.build_url(
-                        target=t.get("target"),
-                        base=self.base,
-                        get_tempdir=self.get_temporary_directory,
-                        basePath=self.basePath,
-                    )
-                    for t in self.targets
+                    self.resolve_image_source(t.get("target")) for t in self.targets
                 ]

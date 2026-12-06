@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
-  import type { Dimensions, Point, MediaLoadState } from "../library/types.js";
+  import type { Dimensions, Point, MediaLoadState, TileViewport } from "../library/types.js";
   import { convertCoordinates } from "../library/geometry.js";
   import { elementIsFocused, focus } from "../library/common.js";
   import RangeSlider from "./RangeSlider.svelte";
@@ -14,6 +14,7 @@
     fixedHeight: boolean = true,
     loadState: MediaLoadState = "loaded",
     enhancementControls: boolean = true,
+    tiled: boolean = false,
     annotationsHidden: boolean = false,
     annotationItem: unknown = undefined;
   $: annotationItem, (annotationsHidden = false);
@@ -72,6 +73,33 @@
     recentReset: false,
     dragging: false,
   };
+  function visibleMedia(
+    size: Dimensions | undefined,
+    state: { zoom: number; x: number; y: number; rotation: number },
+    view: Dimensions,
+  ): TileViewport | undefined {
+    if (!size || !state.zoom || !view.width || !view.height) return;
+    const angle = state.rotation * Math.PI / 180;
+    const cos = Math.round(Math.cos(angle));
+    const sin = Math.round(Math.sin(angle));
+    const left = state.rotation === 90 ? size.height :
+      state.rotation === 180 ? size.width : 0;
+    const top = state.rotation === 180 ? size.height :
+      state.rotation === 270 ? size.width : 0;
+    const x = state.x * size.width - left;
+    const y = state.y * size.height - top;
+    const corners = [[x, y], [x + view.width / state.zoom, y],
+      [x, y + view.height / state.zoom],
+      [x + view.width / state.zoom, y + view.height / state.zoom]]
+      .map(([x, y]) => ({ x: cos * x + sin * y, y: -sin * x + cos * y }));
+    return {
+      min: { x: Math.max(0, Math.min(...corners.map(p => p.x))),
+        y: Math.max(0, Math.min(...corners.map(p => p.y))) },
+      max: { x: Math.min(size.width, Math.max(...corners.map(p => p.x))),
+        y: Math.min(size.height, Math.max(...corners.map(p => p.y))) },
+      scale: state.zoom,
+    };
+  }
   let syncRequired = true;
   const fitCheck = () => {
     // If we go to a fit size and weren't at one before,
@@ -144,6 +172,20 @@
     syncRequired = false;
   };
   $: size, viewWidth, state.rotation, sync();
+  $: tileViewport = tiled && !syncRequired
+    ? visibleMedia(size, state, {
+        width: state.basis.view.width ?? 0,
+        height: state.basis.view.height,
+      })
+    : undefined;
+  $: tileOverview = tiled && !syncRequired && size
+    ? {
+        min: { x: 0, y: 0 },
+        max: { x: size.width, y: size.height },
+        scale: state.minimap.scale,
+      }
+    : undefined;
+  $: zoomMinimum = tiled ? Math.min(state.fit, 0.1) : 0.1;
   const zoom2span = (zoom: number) =>
     state.basis.view.width && state.basis.size.width && state.basis.size.height
       ? {
@@ -198,8 +240,10 @@
       };
     } else {
       const zoom = Math.max(
-        state.zoom - operation.deltaY / (2 * 100),
-        10 / Math.min(size.width, size.height),
+        tiled
+          ? state.zoom * Math.exp(-operation.deltaY / 200)
+          : state.zoom - operation.deltaY / 200,
+        tiled ? Math.min(state.fit, 0.1) : 10 / Math.min(size.width, size.height),
       );
       const spani = zoom2span(state.zoom);
       const spanf = zoom2span(zoom);
@@ -346,7 +390,7 @@
   >
     <ClickTarget />
     <div class="main {loadState}" bind:this={main}>
-      <slot name="main" />
+      <slot name="main" viewport={tileViewport} />
       <div hidden={annotationsHidden}>
         <slot name="regions" />
       </div>
@@ -359,11 +403,12 @@
       </div>
     {/if}
   </div>
+  <slot name="media-status" />
   <div class="footer">
     <div class="minimap" bind:this={mini}>
       {#if loadState === "loaded"}
         <div class="image">
-          <slot name="mini" />
+          <slot name="mini" viewport={tileOverview} />
         </div>
         <div hidden={annotationsHidden}>
           <slot name="regions" />
@@ -379,7 +424,9 @@
           <RangeSlider
             name="Zoom"
             disabled={false}
-            min={0.1}
+            min={zoomMinimum}
+            step={Math.min(0.1, zoomMinimum)}
+            precise={tiled}
             max={10}
             bind:value={state.zoom}
             marks={Math.abs(state.fit - 1) > 0.5

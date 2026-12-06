@@ -37,6 +37,7 @@
     drawing: DrawingState,
     cursor: Point | undefined = undefined,
     target: HTMLImageElement | HTMLVideoElement,
+    drawingSurface: object | undefined = undefined,
     image: ImageData | null = null,
     transform: { size: Dimensions; layer: StackContentLayer } | undefined =
       undefined,
@@ -45,9 +46,10 @@
   let container: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   const dispatcher = createEventDispatcher();
+  $: strokeSurface = drawingSurface ?? target;
   let stroke: {
     drawing: DrawingState;
-    target: typeof target;
+    surface: object;
     context: typeof drawingContext;
     erase: boolean;
     previous?: Point;
@@ -80,21 +82,21 @@
 
   function checkStroke(
     state: DrawingState,
-    media: typeof target,
+    surface: object,
     context: string | undefined,
   ) {
     if (
       stroke &&
-      (stroke.drawing !== state || stroke.target !== media || stroke.context !== context)
+      (stroke.drawing !== state || stroke.surface !== surface || stroke.context !== context)
     ) {
       endStroke();
     }
   }
 
-  $: checkStroke(drawing, target, drawingContext);
+  $: checkStroke(drawing, strokeSurface, drawingContext);
 
   function addStrokePoint(point: Point) {
-    checkStroke(drawing, target, drawingContext);
+    checkStroke(drawing, strokeSurface, drawingContext);
     if (!stroke) return;
     const previous = stroke.previous;
     const { width, height } = container.getBoundingClientRect();
@@ -205,7 +207,7 @@
     event.stopPropagation();
     suppressClick = true;
     dispatcher("strokeStart");
-    stroke = { drawing, target, context: drawingContext, erase: event.altKey };
+    stroke = { drawing, surface: strokeSurface, context: drawingContext, erase: event.altKey };
     addStrokePoint(point);
     focus(container);
   }
@@ -290,7 +292,7 @@
     dispatcher("change");
     if (erase || drawing.threshold < 0) {
       // A single dab uses the same bounds and incremental rendering as a stroke.
-      stroke = { drawing, target, context: drawingContext, erase };
+      stroke = { drawing, surface: strokeSurface, context: drawingContext, erase };
       addStrokePoint(point);
       endStroke();
       return;

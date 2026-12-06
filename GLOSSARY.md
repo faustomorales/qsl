@@ -4,6 +4,9 @@ QSL supports labeling images and video frames with regions.
 
 ## Language
 
+**Image stack**:
+A set of images aligned in a shared coordinate system. Regions belong to the stack and can be viewed over any of its images.
+
 **Readonly polygon**:
 A polygon whose points and labels are locked against edits in the labeling interface. The person supplying the polygon can specify its appearance individually.
 

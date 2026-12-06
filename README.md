@@ -216,7 +216,8 @@ Each image in a stack can optionally specify a single-character `shortcut` to
 select that image while the widget is focused. The shortcut appears next to the
 image name. Choose distinct shortcuts that do not conflict with label shortcuts;
 label shortcuts may also be assigned automatically. Shortcuts are inactive while
-typing in a text field or drawing a region.
+typing in a text field. You can switch images while drawing a region and continue
+the same draft on the new image. Flood fill samples the currently selected image.
 
 ## API
 

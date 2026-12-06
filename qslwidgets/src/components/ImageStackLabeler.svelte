@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createEventDispatcher } from "svelte";
+  import { createEventDispatcher, onDestroy } from "svelte";
   import { getStores } from "../library/instanceStores.js";
   import type {
     Config,
@@ -8,6 +8,7 @@
     WidgetActions,
     ArbitraryMetadata,
     ImageStackTarget,
+    ImageData,
     StackContentState,
   } from "../library/types.js";
   import { createContentLoader, createDraftStore } from "../library/common.js";
@@ -32,14 +33,15 @@
   const dispatcher = createEventDispatcher();
   let annotationsHidden = false;
   let image: HTMLImageElement;
+  // Flood fill samples the selected image, so its cache stays outside draft history.
+  let floodImage: ImageData | null = null;
   let cursor: Point | undefined = undefined;
   let { draft, history } = createDraftStore();
   const invalidateImage = () => {
-    if ($draft.image) {
-      $draft.image.free();
-      draft.set({ ...$draft, image: null });
-    }
+    floodImage?.free();
+    floodImage = null;
   };
+  onDestroy(invalidateImage);
   $: target, labels, draft.reset(labels);
   $: ({ state: loadState, callbacks: loadCallbacks } = createContentLoader({
     targets: [target && "image stack"],
@@ -80,7 +82,8 @@
         <RegionList
           slot="regions"
           target={image}
-          drawingContext={`${itemIndex}:${selected.join(",")}:${annotationsHidden}`}
+          drawingSurface={target}
+          drawingContext={`${itemIndex}:${annotationsHidden}`}
           on:change={draft.snapshot}
           on:strokeStart={() => draft.snapshot(true)}
           {maxCanvasSize}
@@ -91,7 +94,7 @@
                 layer: $loadState.mediaState.states[0].layers[selected[0]],
               }
             : undefined}
-          bind:image={$draft.image}
+          bind:image={floodImage}
           bind:drawing={$draft.drawing}
           bind:labels={$draft.labels}
           bind:cursor
@@ -142,7 +145,7 @@
             multiple: false,
             freeform: false,
           }}
-          disabled={!!$draft.drawing.active}
+          disabled={false}
           selected={selected.map((s) => s.toString())}
           shortcut={undefined}
           editableConfig={false}

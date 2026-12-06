@@ -192,6 +192,7 @@ export type ReferenceGrid = Dimensions & {
 export type WebMercatorSource = {
   type: "web-mercator";
   url: string;
+  scheme?: "xyz" | "tms";
   tileSize: number;
   minZoom: number;
   maxZoom: number;

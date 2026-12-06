@@ -307,12 +307,13 @@ You can launch the same labeling interface from the command line using `qsl labe
 
 ## Web Mercator tile sources
 
-Use a raster XYZ URL template to fetch tiles as the user pans or zooms. Each item declares a `referenceGrid` with EPSG:3857 bounds in meters, ordered west, south, east, north, and a width and height in reference pixels. The reference grid sets the extent and dimensions of saved regions.
+Use a raster XYZ or TMS URL template to fetch tiles as the user pans or zooms. Set `scheme` to `"tms"` for tiles with rows numbered from the south. The default is `"xyz"`, with rows numbered from the north. Each item declares a `referenceGrid` with EPSG:3857 bounds in meters, ordered west, south, east, north, and a width and height in reference pixels. The reference grid sets the extent and dimensions of saved regions for either scheme.
 
 ```python
 tiles = {
     "type": "web-mercator",
     "url": "https://imagery.example.com/{z}/{x}/{y}.png",
+    "scheme": "xyz",
     "tileSize": 256,
     "minZoom": 0,
     "maxZoom": 19,
@@ -340,6 +341,8 @@ stack = {
 ```
 
 Stack transforms map layer pixels into grid pixels and default to identity. For tiled layers, the untransformed image uses the grid's northwest corner as its origin. A tiled layer can also supply a transform to correct its alignment. Tiled items open individually when ordinary image batching is enabled.
+
+Each stack layer can declare its own scheme. For example, a private TMS layer can use `{"url": "s3://my-bucket/tiles/{z}/{x}/{y}.png", "scheme": "tms"}` alongside its other tile-source fields. Open a saved project with `qsl label review.json`. If your launcher already flips TMS rows, remove that adapter when using the `scheme` field.
 
 Both the standalone app and Jupyter widget can load browser-accessible HTTP(S) tiles. Tile servers on a different origin must allow cross-origin requests. For private tiles in the standalone app, install the S3 dependencies (`boto3` and `botocore`), configure AWS credentials for the Python process, and use a template such as `s3://my-bucket/tiles/{z}/{x}/{y}.png`. QSL serves those tiles through its local app. A 404 appears as blank imagery. Other request failures can be retried from the viewer. Flood fill is available on ordinary image layers.
 

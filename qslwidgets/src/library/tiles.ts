@@ -59,8 +59,10 @@ export function visibleTiles(
 
   const tiles = [];
   for (let y = range.y0; y < range.y1; y++) {
+    // Keep placement in XYZ coordinates and flip only the requested row.
+    const requestedY = source.scheme === "tms" ? 2 ** z - 1 - y : y;
     for (let x = range.x0; x < range.x1; x++) {
-      const indices: Record<string, number> = { "{z}": z, "{x}": x, "{y}": y };
+      const indices: Record<string, number> = { "{z}": z, "{x}": x, "{y}": requestedY };
       tiles.push({
         url: source.url.replace(/\{[zxy]\}/g, (token) => String(indices[token])),
         left: (x * range.span - halfWorld - west) / metersX,

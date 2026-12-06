@@ -197,6 +197,8 @@ def validate_reference_grid(grid):
 
 def validate_tile_source(source):
     """Check the URL template and the advertised tile pyramid."""
+    if source.get("scheme", "xyz") not in ("xyz", "tms"):
+        raise ValueError('Tile source scheme must be "xyz" or "tms".')
     url = source.get("url")
     if (
         not isinstance(url, str)
